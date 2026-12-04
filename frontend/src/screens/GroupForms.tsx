@@ -1,0 +1,473 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
+import { OutlinedInput } from '../components/UiKit';
+import { apiRequest } from '../lib/api';
+import { triggerHaptic } from '../lib/telegram';
+import type { GroupSummary } from '../types';
+
+interface JoinGroupScreenProps {
+  initialCode?: string;
+  onCancel: () => void;
+  onJoined: (groupId: string) => void;
+}
+
+const CODE_LENGTH = 6;
+
+function extractInviteChars(raw: string): string {
+  const trimmed = raw.trim();
+  const linkMatch = trimmed.match(/(?:join[_=])([A-Za-z0-9]{4,12})/i);
+  const source = linkMatch ? linkMatch[1] : trimmed;
+  return source.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, CODE_LENGTH);
+}
+
+export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGroupScreenProps) {
+  const initialClean = extractInviteChars(initialCode);
+  const [digits, setDigits] = useState<string[]>(() =>
+    Array.from({ length: CODE_LENGTH }, (_, i) => initialClean[i] || ''),
+  );
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'error' | 'success'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [shakeKey, setShakeKey] = useState(0);
+
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const lastAttemptedRef = useRef<string>('');
+
+  async function submitJoinCode(fullCode: string) {
+    if (status === 'submitting' || fullCode.length !== CODE_LENGTH) return;
+    if (lastAttemptedRef.current === fullCode && status === 'error') return;
+
+    lastAttemptedRef.current = fullCode;
+    setStatus('submitting');
+    setErrorMessage('');
+    triggerHaptic('medium');
+
+    try {
+      const res = await apiRequest<{ groupId: string }>('/groups/join', {
+        method: 'POST',
+        body: JSON.stringify({ inviteCode: fullCode }),
+      });
+      setStatus('success');
+      triggerHaptic('success');
+      setTimeout(() => {
+        onJoined(res.groupId);
+      }, 220);
+    } catch (err) {
+      setStatus('error');
+      setErrorMessage((err as Error).message || 'Неверный код группы');
+      setShakeKey((k) => k + 1);
+      triggerHaptic('error');
+    }
+  }
+
+  useEffect(() => {
+    inputRefs.current[0]?.focus();
+  }, []);
+
+  useEffect(() => {
+    const joined = digits.join('');
+    if (joined.length === CODE_LENGTH && digits.every((d) => d.length === 1)) {
+      void submitJoinCode(joined);
+    } else if (status === 'error') {
+      setStatus('idle');
+      setErrorMessage('');
+      lastAttemptedRef.current = '';
+    }
+  }, [digits]);
+
+  function handleChange(index: number, rawValue: string) {
+    const cleaned = extractInviteChars(rawValue);
+
+    // Handle paste or autofill of multiple characters inside onChange
+    if (cleaned.length > 1) {
+      const next = Array.from({ length: CODE_LENGTH }, (_, i) => cleaned[i] || '');
+      lastAttemptedRef.current = '';
+      setStatus('idle');
+      setErrorMessage('');
+      setDigits(next);
+      const nextFocus = Math.min(cleaned.length, CODE_LENGTH - 1);
+      setActiveIndex(nextFocus);
+      inputRefs.current[nextFocus]?.focus();
+      return;
+    }
+
+    const char = cleaned.slice(-1);
+    const next = [...digits];
+    next[index] = char;
+    lastAttemptedRef.current = '';
+    setStatus('idle');
+    setErrorMessage('');
+    setDigits(next);
+
+    if (char && index < CODE_LENGTH - 1) {
+      setActiveIndex(index + 1);
+      inputRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      lastAttemptedRef.current = '';
+      setStatus('idle');
+      setErrorMessage('');
+      const next = [...digits];
+      if (next[index]) {
+        next[index] = '';
+        setDigits(next);
+      } else if (index > 0) {
+        next[index - 1] = '';
+        setDigits(next);
+        setActiveIndex(index - 1);
+        inputRefs.current[index - 1]?.focus();
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowLeft' && index > 0) {
+      e.preventDefault();
+      setActiveIndex(index - 1);
+      inputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < CODE_LENGTH - 1) {
+      e.preventDefault();
+      setActiveIndex(index + 1);
+      inputRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    const pasted = extractInviteChars(e.clipboardData.getData('text'));
+    if (!pasted) return;
+    e.preventDefault();
+    const next = Array.from({ length: CODE_LENGTH }, (_, i) => pasted[i] || '');
+    lastAttemptedRef.current = '';
+    setStatus('idle');
+    setErrorMessage('');
+    setDigits(next);
+    const focusIdx = Math.min(pasted.length, CODE_LENGTH - 1);
+    setActiveIndex(focusIdx);
+    inputRefs.current[focusIdx]?.focus();
+  }
+
+  return (
+    <>
+      <div className="tg-subbar">
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+          <button
+            type="button"
+            className="tg-pill-btn"
+            onClick={() => {
+              triggerHaptic('light');
+              onCancel();
+            }}
+          >
+            Back
+          </button>
+        </div>
+
+        <h2 className="tg-subbar-title">Join Group</h2>
+
+        <div />
+      </div>
+
+      <div
+        className="tg-content"
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingBottom: 140,
+          gap: 18,
+        }}
+      >
+        <h3
+          style={{
+            margin: 0,
+            fontSize: 19,
+            fontWeight: 600,
+            lineHeight: '24px',
+            letterSpacing: '-0.45px',
+            color: 'var(--text_color)',
+            textAlign: 'center',
+          }}
+        >
+          Enter Code
+        </h3>
+
+        <div
+          key={shakeKey}
+          className={`tg-pin-row ${status === 'error' ? 'shake' : ''}`}
+          role="group"
+          aria-label="Код приглашения из 6 символов"
+        >
+          {digits.map((val, idx) => {
+            const isActive = activeIndex === idx && status !== 'error' && status !== 'success';
+            const stateClass =
+              status === 'error'
+                ? 'error'
+                : status === 'success'
+                  ? 'success'
+                  : isActive
+                    ? 'active'
+                    : '';
+            return (
+              <input
+                key={idx}
+                ref={(el) => {
+                  inputRefs.current[idx] = el;
+                }}
+                type="text"
+                inputMode="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                maxLength={CODE_LENGTH}
+                aria-label={`Символ ${idx + 1}`}
+                className={`tg-pin-cell ${stateClass}`}
+                value={val}
+                onFocus={() => setActiveIndex(idx)}
+                onChange={(e) => handleChange(idx, e.target.value)}
+                onKeyDown={(e) => handleKeyDown(idx, e)}
+                onPaste={handlePaste}
+              />
+            );
+          })}
+        </div>
+
+        <div style={{ minHeight: 22, textAlign: 'center', padding: '0 16px' }}>
+          {status === 'submitting' && (
+            <span style={{ fontSize: 14, color: 'var(--link_color)', fontWeight: 500 }}>
+              Проверяем код и добавляем в группу...
+            </span>
+          )}
+          {status === 'success' && (
+            <span style={{ fontSize: 14, color: 'var(--festive-green)', fontWeight: 600 }}>
+              Готово! Открываем группу...
+            </span>
+          )}
+          {status === 'error' && errorMessage && (
+            <span style={{ fontSize: 14, color: 'var(--festive-red)', fontWeight: 500 }}>
+              {errorMessage}
+            </span>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+interface CreateGroupScreenProps {
+  onCancel: () => void;
+  onCreated: (groupId: string) => void;
+}
+
+const COVER_PRESETS = [
+  { label: 'Classic', url: '/assets/figma/card_cover.png' },
+  {
+    label: 'Winter Pine',
+    url:
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320" viewBox="0 0 800 320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f766e"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient></defs><rect width="800" height="320" fill="url(#g)"/><circle cx="140" cy="70" r="90" fill="rgba(255,255,255,0.12)"/><circle cx="680" cy="240" r="120" fill="rgba(255,255,255,0.10)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="84">🎄</text></svg>',
+      ),
+  },
+  {
+    label: 'Festive Red',
+    url:
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320" viewBox="0 0 800 320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="800" height="320" fill="url(#g)"/><circle cx="650" cy="80" r="95" fill="rgba(255,255,255,0.14)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="84">🎁</text></svg>',
+      ),
+  },
+];
+
+export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProps) {
+  const [name, setName] = useState('');
+  const [budget, setBudget] = useState('5000');
+  const [currency, setCurrency] = useState('₸');
+  const [drawDate, setDrawDate] = useState('2026-12-23');
+  const [giftDate, setGiftDate] = useState('2026-12-31');
+  const [coverUrl, setCoverUrl] = useState(COVER_PRESETS[0].url);
+  const [autoDraw, setAutoDraw] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError('Введите название группы');
+      return;
+    }
+
+    triggerHaptic('medium');
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiRequest<{ group: GroupSummary }>('/groups', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: name.trim(),
+          budget: Math.max(0, Number(budget) || 0),
+          currency,
+          drawDate: new Date(`${drawDate}T12:00:00`).toISOString(),
+          giftDate: new Date(`${giftDate}T18:00:00`).toISOString(),
+          coverUrl,
+          autoDraw,
+        }),
+      });
+      triggerHaptic('success');
+      onCreated(res.group.id);
+    } catch (err) {
+      triggerHaptic('error');
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="tg-subbar">
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+          <button
+            type="button"
+            className="tg-pill-btn"
+            onClick={() => {
+              triggerHaptic('light');
+              onCancel();
+            }}
+          >
+            Back
+          </button>
+        </div>
+        <h2 className="tg-subbar-title">Create Group</h2>
+        <div />
+      </div>
+
+      <div className="tg-content">
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 600, color: 'var(--link_color)' }}>
+                Обложка
+              </p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {COVER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('select');
+                      setCoverUrl(preset.url);
+                    }}
+                    style={{
+                      flex: 1,
+                      height: 58,
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      padding: 0,
+                      cursor: 'pointer',
+                      border:
+                        coverUrl === preset.url
+                          ? '2.5px solid var(--link_color)'
+                          : '1.5px solid rgba(0,0,0,0.08)',
+                    }}
+                  >
+                    <img
+                      src={preset.url}
+                      alt={preset.label}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <OutlinedInput
+              label="Название группы"
+              inputBg="#ffffff"
+              placeholder="Например: Astana IT University"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 10 }}>
+              <OutlinedInput
+                label="Бюджет подарка"
+                inputBg="#ffffff"
+                type="number"
+                min={0}
+                value={budget}
+                onChange={(e) => setBudget(e.target.value)}
+                required
+              />
+              <div className="tg-input-group" style={{ '--input-bg': '#ffffff' } as React.CSSProperties}>
+                <label className="tg-input-label">Валюта</label>
+                <select
+                  className="tg-input-field"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                >
+                  <option value="₸">₸</option>
+                  <option value="₽">₽</option>
+                  <option value="$">$</option>
+                  <option value="€">€</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <OutlinedInput
+                label="Дата жеребьёвки"
+                inputBg="#ffffff"
+                type="date"
+                value={drawDate}
+                onChange={(e) => setDrawDate(e.target.value)}
+                required
+              />
+              <OutlinedInput
+                label="День вручения"
+                inputBg="#ffffff"
+                type="date"
+                value={giftDate}
+                onChange={(e) => setGiftDate(e.target.value)}
+                required
+              />
+            </div>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: '6px 4px',
+                cursor: 'pointer',
+              }}
+            >
+              <span style={{ fontSize: 14, color: 'var(--text_color)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Sparkles size={16} color="var(--link_color)" />
+                Автожеребьёвка в назначенную дату
+              </span>
+              <input
+                type="checkbox"
+                checked={autoDraw}
+                onChange={(e) => setAutoDraw(e.target.checked)}
+                style={{ width: 20, height: 20, accentColor: 'var(--link_color)' }}
+              />
+            </label>
+          </div>
+
+          {error && (
+            <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 14, textAlign: 'center' }}>
+              {error}
+            </p>
+          )}
+
+          <button type="submit" className="tg-button-ios" disabled={loading}>
+            {loading ? 'Создаём...' : 'Create Group'}
+          </button>
+        </form>
+      </div>
+    </>
+  );
+}

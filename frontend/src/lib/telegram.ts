@@ -1,0 +1,66 @@
+export interface TelegramWebApp {
+  initData: string;
+  initDataUnsafe?: {
+    start_param?: string;
+    user?: {
+      id: number;
+      first_name?: string;
+      last_name?: string;
+      username?: string;
+      photo_url?: string;
+    };
+  };
+  colorScheme?: 'light' | 'dark';
+  ready(): void;
+  expand(): void;
+  close(): void;
+  HapticFeedback?: {
+    impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
+    notificationOccurred(type: 'error' | 'success' | 'warning'): void;
+    selectionChanged(): void;
+  };
+  openTelegramLink?(url: string): void;
+}
+
+declare global {
+  interface Window {
+    Telegram?: {
+      WebApp?: TelegramWebApp;
+    };
+  }
+}
+
+export function getTelegramWebApp(): TelegramWebApp | null {
+  if (typeof window === 'undefined') return null;
+  return window.Telegram?.WebApp ?? null;
+}
+
+export function initTelegramMiniApp(): { startParam: string | null } {
+  const tg = getTelegramWebApp();
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const startParam =
+    tg?.initDataUnsafe?.start_param ||
+    urlParams.get('tgWebAppStartParam') ||
+    urlParams.get('startapp') ||
+    urlParams.get('join') ||
+    null;
+
+  return { startParam };
+}
+
+export function triggerHaptic(type: 'light' | 'medium' | 'success' | 'error' | 'select' = 'light') {
+  const haptic = getTelegramWebApp()?.HapticFeedback;
+  if (!haptic) return;
+  if (type === 'success' || type === 'error') {
+    haptic.notificationOccurred(type);
+  } else if (type === 'select') {
+    haptic.selectionChanged();
+  } else {
+    haptic.impactOccurred(type);
+  }
+}

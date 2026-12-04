@@ -1,0 +1,564 @@
+:root {
+  --bg_color: var(--tg-theme-bg-color, #ffffff);
+  --custom-tertiary_bg_color: var(--tg-theme-secondary-bg-color, #f4f4f7);
+  --custom-card_bg_color: var(--tg-theme-section-bg-color, #ffffff);
+  --text_color: var(--tg-theme-text-color, #000000);
+  --subtitle_text_color: var(--tg-theme-subtitle-text-color, #707579);
+  --hint_color: var(--tg-theme-hint-color, #707579);
+  --custom-secondary_hint_color: #a2acb0;
+  --button_color: var(--tg-theme-button-color, #007aff);
+  --button_text_color: var(--tg-theme-button-text-color, #ffffff);
+  --link_color: var(--tg-theme-link-color, #007aff);
+  --custom-secondary_fill: rgba(67, 120, 255, 0.1);
+  --custom-surface_primary: rgba(255, 255, 255, 0.94);
+  --custom-divider: rgba(0, 0, 0, 0.12);
+  --card-shadow: 0px 0px 2px 1px rgba(0, 0, 0, 0.02), 0px 16px 36px 0px rgba(0, 0, 0, 0.05);
+  --festive-red: #e53935;
+  --festive-green: #18a957;
+  --festive-gold: #f59e0b;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Roboto',
+    sans-serif;
+  color: var(--text_color);
+  background: #e9ecf2;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tg-viewport {
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+}
+
+.tg-app-shell {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  height: 100dvh;
+  background: var(--bg_color);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tg-app-shell.grouped-bg {
+  background: var(--custom-tertiary_bg_color);
+}
+
+@media (min-width: 480px) {
+  .tg-viewport {
+    padding: 16px 0;
+    align-items: center;
+  }
+  .tg-app-shell {
+    height: min(900px, calc(100dvh - 32px));
+    border-radius: 36px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+  }
+}
+
+/* Header matching Figma Header (iOS) */
+.tg-header {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
+  padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+  display: grid;
+  grid-template-columns: 84px 1fr 84px;
+  align-items: center;
+}
+
+.tg-header-left {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.tg-header-center {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.tg-header-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -0.4px;
+  color: var(--text_color);
+}
+
+.tg-header-subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--subtitle_text_color);
+}
+
+.tg-header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tg-text-btn {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.4px;
+  color: var(--link_color);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tg-icon-btn {
+  background: none;
+  border: none;
+  padding: 4px;
+  color: var(--link_color);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.tg-badge-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--festive-red);
+}
+
+/* Subheader action row matching Figma white bar + hairline (Join - Groups - Create / Back - Join Group) */
+.tg-subbar {
+  display: grid;
+  grid-template-columns: 96px 1fr 96px;
+  align-items: center;
+  min-height: 60px;
+  padding: 10px 13px;
+  background: var(--bg_color);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+}
+
+.tg-subbar-title {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.23px;
+  color: var(--text_color);
+  margin: 0;
+}
+
+/* Buttons matching Figma Button (iOS) & Button (Android) */
+.tg-button-ios {
+  width: 100%;
+  height: 50px;
+  border-radius: 10px;
+  border: none;
+  background: var(--button_color);
+  color: var(--button_text_color);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -0.4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.tg-button-ios:active {
+  transform: scale(0.985);
+}
+
+.tg-button-ios:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tg-button-ios.secondary {
+  background: var(--custom-secondary_fill);
+  color: var(--link_color);
+}
+
+.tg-button-ios.danger {
+  background: rgba(229, 57, 53, 0.1);
+  color: var(--festive-red);
+}
+
+.tg-pill-btn {
+  border: none;
+  border-radius: 20px;
+  background: var(--button_color);
+  color: var(--button_text_color);
+  padding: 8px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: 0.15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.12s ease;
+}
+
+.tg-pill-btn:active {
+  transform: scale(0.96);
+}
+
+.tg-pill-btn.ghost {
+  background: var(--custom-secondary_fill);
+  color: var(--link_color);
+}
+
+/* Cards matching Figma Card (iOS) */
+.tg-card-ios {
+  background: var(--custom-card_bg_color);
+  border-radius: 24px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+/* Outlined Input matching Figma Input Field / Android */
+.tg-input-group {
+  position: relative;
+  width: 100%;
+}
+
+.tg-input-label {
+  position: absolute;
+  top: -10px;
+  left: 12px;
+  background: var(--input-bg, var(--bg_color));
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.15px;
+  color: var(--link_color);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tg-input-field {
+  width: 100%;
+  height: 48px;
+  border-radius: 14px;
+  border: 1.8px solid rgba(0, 122, 255, 0.35);
+  background: var(--input-bg, var(--bg_color));
+  padding: 0 16px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text_color);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.tg-input-field:focus {
+  border-color: var(--link_color);
+}
+
+.tg-input-field::placeholder {
+  color: var(--custom-secondary_hint_color);
+}
+
+.tg-textarea-field {
+  width: 100%;
+  min-height: 88px;
+  border-radius: 14px;
+  border: 1.8px solid rgba(0, 122, 255, 0.35);
+  background: var(--input-bg, var(--bg_color));
+  padding: 12px 16px;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--text_color);
+  outline: none;
+  resize: vertical;
+}
+
+.tg-textarea-field:focus {
+  border-color: var(--link_color);
+}
+
+/* Main scroll content */
+.tg-content {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding: 12px 13px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tg-content > * {
+  flex-shrink: 0;
+}
+
+/* 6-character PIN Input matching Figma x / Pin Input (Android) */
+.tg-pin-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+@media (min-width: 385px) {
+  .tg-pin-row {
+    gap: 16px;
+  }
+}
+
+.tg-pin-cell {
+  width: 40px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2.4px solid rgba(0, 0, 0, 0.15);
+  background: var(--bg_color);
+  text-align: center;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text_color);
+  text-transform: uppercase;
+  outline: none;
+  padding: 0;
+  caret-color: var(--link_color);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.tg-pin-cell:focus,
+.tg-pin-cell.active {
+  border-color: var(--link_color);
+}
+
+.tg-pin-cell.error {
+  border-color: var(--festive-red);
+  color: var(--festive-red);
+}
+
+.tg-pin-cell.success {
+  border-color: var(--festive-green);
+  color: var(--festive-green);
+}
+
+@keyframes pinShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.tg-pin-row.shake {
+  animation: pinShake 0.36s ease;
+}
+
+/* Bottom Tab Bar matching Figma Tab Bar (Android) */
+.tg-tabbar {
+  position: relative;
+  z-index: 25;
+  flex-shrink: 0;
+  margin-top: auto;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  background: var(--custom-surface_primary);
+  border-top: 0.5px solid var(--custom-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px max(12px, env(safe-area-inset-bottom));
+}
+
+.tg-tab-item {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  position: relative;
+}
+
+.tg-tab-icon-pill {
+  width: 64px;
+  height: 28px;
+  border-radius: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease;
+  position: relative;
+}
+
+.tg-tab-item.active .tg-tab-icon-pill {
+  background: var(--custom-secondary_fill);
+}
+
+.tg-tab-icon-mask {
+  width: 24px;
+  height: 24px;
+  background-color: var(--custom-secondary_hint_color);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  transition: background-color 0.18s ease;
+}
+
+.tg-tab-item.active .tg-tab-icon-mask {
+  background-color: var(--link_color);
+}
+
+.tg-tab-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.1px;
+  color: var(--custom-secondary_hint_color);
+}
+
+.tg-tab-item.active .tg-tab-label {
+  color: var(--link_color);
+}
+
+.tg-tab-badge {
+  position: absolute;
+  top: -2px;
+  right: 10px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--festive-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Snowfall festive overlay */
+.snow-layer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.snowflake {
+  position: absolute;
+  top: -12px;
+  color: rgba(0, 122, 255, 0.22);
+  font-size: 14px;
+  animation: snowfall linear infinite;
+  user-select: none;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translateY(-10px) translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(880px) translateX(24px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes giftPop {
+  0% {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.gift-pop {
+  animation: giftPop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+}
+
+.tg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tg-chip.open {
+  background: rgba(0, 122, 255, 0.12);
+  color: #007aff;
+}
+
+.tg-chip.drawn {
+  background: rgba(24, 169, 87, 0.12);
+  color: #15803d;
+}
+
+.tg-chip.revealed {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}

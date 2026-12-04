@@ -1,0 +1,86 @@
+import { Bot, InlineKeyboard } from 'grammy';
+import type { DatabaseSync } from 'node:sqlite';
+import crypto from 'node:crypto';
+
+export interface NotificationService {
+  notifyUser(params: {
+    userId: string;
+    groupId?: string;
+    type: 'draw' | 'message' | 'reminder' | 'reveal' | 'system';
+    title: string;
+    body: string;
+  }): Promise<void>;
+  stop(): Promise<void>;
+}
+
+export function createNotificationService(
+  db: DatabaseSync,
+  botToken?: string,
+  webAppUrl?: string,
+): NotificationService {
+  let bot: Bot | null = null;
+
+  if (botToken && botToken.trim().length > 0) {
+    try {
+      bot = new Bot(botToken.trim());
+      bot.command('start', async (ctx) => {
+        const startPayload = ctx.match?.trim();
+        const targetUrl =
+          webAppUrl && startPayload
+            ? `${webAppUrl.replace(/\/$/, '')}?tgWebAppStartParam=${encodeURIComponent(startPayload)}`
+            : webAppUrl || 'https://t.me';
+
+        const keyboard = webAppUrl
+          ? new InlineKeyboard().webApp('🎅 Открыть Secret Santa', targetUrl)
+          : undefined;
+
+        await ctx.reply(
+          '🎄 Привет! Это бот «Тайный Санта».\n\nСоздавай группы, делись вишлистом, общайся анонимно и дари новогодние подарки без путаницы!',
+          keyboard ? { reply_markup: keyboard } : undefined,
+        );
+      });
+
+      bot.catch((err) => {
+        console.error('[TelegramBot] Error:', err.message);
+      });
+
+      bot.start().catch((err) => {
+        console.error('[TelegramBot] Failed to start polling:', err?.message ?? err);
+      });
+    } catch (err) {
+      console.error('[TelegramBot] Init failed:', err);
+      bot = null;
+    }
+  }
+
+  return {
+    async notifyUser({ userId, groupId, type, title, body }) {
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      db.prepare(
+        `INSERT INTO notifications (id, user_id, group_id, type, title, body, is_read, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
+      ).run(id, userId, groupId ?? null, type, title, body, now);
+
+      if (bot) {
+        const row = db
+          .prepare('SELECT telegram_id FROM users WHERE id = ? AND is_deleted = 0')
+          .get(userId) as { telegram_id: string | null } | undefined;
+
+        if (row?.telegram_id) {
+          try {
+            await bot.api.sendMessage(row.telegram_id, `${title}\n${body}`);
+          } catch (err) {
+            console.warn('[TelegramBot] Could not deliver DM:', (err as Error).message);
+          }
+        }
+      }
+    },
+
+    async stop() {
+      if (bot) {
+        await bot.stop();
+      }
+    },
+  };
+}

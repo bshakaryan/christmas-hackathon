@@ -1,0 +1,272 @@
+import React, { useEffect, useState } from 'react';
+import { AppHeader, SnowOverlay, TabBar, type MainTab } from './components/UiKit';
+import { apiRequest, getStoredToken, setStoredToken } from './lib/api';
+import { getTelegramWebApp, initTelegramMiniApp } from './lib/telegram';
+import { ProfileSetupScreen, SignInScreen } from './screens/AuthScreens';
+import { ChatsScreen } from './screens/ChatsScreen';
+import { GroupDetailScreen } from './screens/GroupDetailScreen';
+import { CreateGroupScreen, JoinGroupScreen } from './screens/GroupForms';
+import { GroupsScreen } from './screens/GroupsScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
+import { WishlistScreen } from './screens/WishlistScreen';
+import type { AppNotification, GroupSummary, User } from './types';
+
+type SubView =
+  | { type: 'none' }
+  | { type: 'join'; code?: string }
+  | { type: 'create' }
+  | { type: 'group'; groupId: string };
+
+export default function App() {
+  const [booting, setBooting] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [activeTab, setActiveTab] = useState<MainTab>('groups');
+  const [subView, setSubView] = useState<SubView>({ type: 'none' });
+  const [pendingJoinCode, setPendingJoinCode] = useState<string | null>(null);
+
+  const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const [loadingGroups, setLoadingGroups] = useState(false);
+
+  const [selectedChat, setSelectedChat] = useState<{
+    groupId: string;
+    role: 'to-recipient' | 'from-santa';
+  } | null>(null);
+
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [unreadChats, setUnreadChats] = useState(0);
+  const [snowEnabled, setSnowEnabled] = useState(true);
+
+  useEffect(() => {
+    const { startParam } = initTelegramMiniApp();
+    if (startParam) {
+      const codeMatch = startParam.match(/^(?:join_)?([A-Za-z0-9]{4,12})$/i);
+      if (codeMatch) {
+        setPendingJoinCode(codeMatch[1].toUpperCase());
+      }
+    }
+
+    async function bootstrap() {
+      const token = getStoredToken();
+      if (token) {
+        try {
+          const res = await apiRequest<{ user: User }>('/auth/me');
+          setUser(res.user);
+          setBooting(false);
+          return;
+        } catch {
+          setStoredToken(null);
+        }
+      }
+
+      const tg = getTelegramWebApp();
+      if (tg?.initData) {
+        try {
+          const res = await apiRequest<{ token: string; user: User }>('/auth/telegram', {
+            method: 'POST',
+            body: JSON.stringify({ initData: tg.initData }),
+          });
+          setStoredToken(res.token);
+          setUser(res.user);
+        } catch {
+          // User can sign in manually
+        }
+      }
+      setBooting(false);
+    }
+
+    void bootstrap();
+  }, []);
+
+  async function refreshGroups() {
+    setLoadingGroups(true);
+    try {
+      const res = await apiRequest<{ groups: GroupSummary[] }>('/groups');
+      setGroups(res.groups);
+    } finally {
+      setLoadingGroups(false);
+    }
+  }
+
+  async function refreshNotificationsAndChats() {
+    try {
+      const [nRes, cRes] = await Promise.all([
+        apiRequest<{ notifications: AppNotification[] }>('/notifications'),
+        apiRequest<{ threads: Array<{ unreadCount: number }> }>('/chats'),
+      ]);
+      setNotifications(nRes.notifications);
+      setUnreadChats(cRes.threads.reduce((acc, t) => acc + (t.unreadCount || 0), 0));
+    } catch {
+      // ignore transient polling errors
+    }
+  }
+
+  useEffect(() => {
+    if (!user || !user.isOnboarded) return;
+    void refreshGroups();
+    void refreshNotificationsAndChats();
+
+    if (pendingJoinCode) {
+      setActiveTab('groups');
+      setSubView({ type: 'join', code: pendingJoinCode });
+      setPendingJoinCode(null);
+    }
+
+    const timer = setInterval(() => {
+      void refreshNotificationsAndChats();
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [user?.id, user?.isOnboarded]);
+
+  async function handleReadAllNotifications() {
+    await apiRequest('/notifications/read-all', { method: 'POST' });
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  }
+
+  function handleSignOut() {
+    setStoredToken(null);
+    setUser(null);
+    setGroups([]);
+    setNotifications([]);
+    setSelectedChat(null);
+    setSubView({ type: 'none' });
+    setActiveTab('groups');
+  }
+
+  if (booting) {
+    return (
+      <div className="tg-viewport">
+        <div className="tg-app-shell" style={{ alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+          <img
+            src="/assets/figma/fstik_santa.png"
+            alt="Loading"
+            style={{ width: 96, height: 96, objectFit: 'contain' }}
+          />
+          <span style={{ color: 'var(--hint_color)', fontSize: 15 }}>Загружаем Secret Santa...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="tg-viewport">
+        <SignInScreen onAuthenticated={(u) => setUser(u)} />
+      </div>
+    );
+  }
+
+  if (!user.isOnboarded) {
+    return (
+      <div className="tg-viewport">
+        <ProfileSetupScreen user={user} onComplete={(u) => setUser(u)} />
+      </div>
+    );
+  }
+
+  const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
+
+  return (
+    <div className="tg-viewport">
+      <div className="tg-app-shell grouped-bg">
+        {snowEnabled && <SnowOverlay />}
+
+        <AppHeader
+          title="Secret Santa"
+          subtitle="bot"
+          leftLabel="Cancel"
+          unreadNotifications={unreadNotifCount}
+          onNotificationsClick={() => {
+            setSubView({ type: 'none' });
+            setActiveTab('profile');
+          }}
+          snowEnabled={snowEnabled}
+          onToggleSnow={() => setSnowEnabled((s) => !s)}
+        />
+
+        {activeTab === 'groups' && subView.type === 'none' && (
+          <GroupsScreen
+            groups={groups}
+            loading={loadingGroups}
+            onJoinClick={() => setSubView({ type: 'join' })}
+            onCreateClick={() => setSubView({ type: 'create' })}
+            onOpenGroup={(groupId) => setSubView({ type: 'group', groupId })}
+          />
+        )}
+
+        {activeTab === 'groups' && subView.type === 'join' && (
+          <JoinGroupScreen
+            initialCode={subView.code}
+            onCancel={() => setSubView({ type: 'none' })}
+            onJoined={(groupId) => {
+              void refreshGroups();
+              setSubView({ type: 'group', groupId });
+            }}
+          />
+        )}
+
+        {activeTab === 'groups' && subView.type === 'create' && (
+          <CreateGroupScreen
+            onCancel={() => setSubView({ type: 'none' })}
+            onCreated={(groupId) => {
+              void refreshGroups();
+              setSubView({ type: 'group', groupId });
+            }}
+          />
+        )}
+
+        {activeTab === 'groups' && subView.type === 'group' && (
+          <GroupDetailScreen
+            groupId={subView.groupId}
+            currentUserId={user.id}
+            onBack={() => {
+              setSubView({ type: 'none' });
+              void refreshGroups();
+            }}
+            onOpenChat={(groupId, role) => {
+              setSubView({ type: 'none' });
+              setSelectedChat({ groupId, role });
+              setActiveTab('chats');
+            }}
+          />
+        )}
+
+        {activeTab === 'wishlist' && <WishlistScreen />}
+
+        {activeTab === 'chats' && (
+          <ChatsScreen
+            selectedThread={selectedChat}
+            onSelectThread={setSelectedChat}
+            onUnreadChange={setUnreadChats}
+          />
+        )}
+
+        {activeTab === 'profile' && (
+          <ProfileScreen
+            user={user}
+            notifications={notifications}
+            snowEnabled={snowEnabled}
+            onToggleSnow={() => setSnowEnabled((s) => !s)}
+            onUserUpdated={setUser}
+            onReadAllNotifications={handleReadAllNotifications}
+            onSignOut={handleSignOut}
+          />
+        )}
+
+        <TabBar
+          activeTab={activeTab}
+          unreadChats={unreadChats}
+          onSelect={(tab) => {
+            setActiveTab(tab);
+            if (tab === 'groups') {
+              setSubView({ type: 'none' });
+              void refreshGroups();
+            }
+            if (tab !== 'chats') {
+              setSelectedChat(null);
+            }
+          }}
+        />
+      </div>
+    </div>
+  );
+}
