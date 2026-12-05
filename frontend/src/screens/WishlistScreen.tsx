@@ -1,11 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
-import {
-  AppHeader,
-  DraggableBottomSheet,
-  OutlinedInput,
-  OutlinedTextarea,
-} from '../components/UiKit';
+import { AppHeader, DraggableBottomSheet, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
@@ -17,11 +12,12 @@ export function WishlistScreen() {
   const [avoidNote, setAvoidNote] = useState('');
   const [savedAvoid, setSavedAvoid] = useState('');
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
+  const [giftSheetOpen, setGiftSheetOpen] = useState(false);
   const [editing, setEditing] = useState<WishlistItem | null>(null);
 
   const [notSheetOpen, setNotSheetOpen] = useState(false);
   const avoidTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [title, setTitle] = useState('');
   const [sizeNote, setSizeNote] = useState('');
@@ -49,27 +45,32 @@ export function WishlistScreen() {
     void loadWishlist();
   }, []);
 
-  function syncAvoidTextareaHeight() {
-    const el = avoidTextareaRef.current;
+  function syncTextareaHeight(el: HTMLTextAreaElement | null, minH = 80, maxH = 260) {
     if (!el) return;
     el.style.height = 'auto';
-    const next = Math.min(Math.max(el.scrollHeight, 80), 300);
+    const next = Math.min(Math.max(el.scrollHeight, minH), maxH);
     el.style.height = `${next}px`;
-    el.style.overflowY = el.scrollHeight > 300 ? 'auto' : 'hidden';
+    el.style.overflowY = el.scrollHeight > maxH ? 'auto' : 'hidden';
   }
 
   useEffect(() => {
     if (notSheetOpen) {
-      const id = requestAnimationFrame(() => {
-        syncAvoidTextareaHeight();
-      });
+      const id = requestAnimationFrame(() => syncTextareaHeight(avoidTextareaRef.current, 80, 300));
       return () => cancelAnimationFrame(id);
     }
   }, [notSheetOpen, avoidNote]);
 
+  useEffect(() => {
+    if (giftSheetOpen) {
+      const id = requestAnimationFrame(() => syncTextareaHeight(commentTextareaRef.current, 80, 200));
+      return () => cancelAnimationFrame(id);
+    }
+  }, [giftSheetOpen, comment]);
+
   function openNotSheet() {
     triggerHaptic('light');
     setAvoidNote(savedAvoid);
+    setError('');
     setNotSheetOpen(true);
   }
 
@@ -80,7 +81,7 @@ export function WishlistScreen() {
     setComment('');
     setLink('');
     setError('');
-    setShowForm(true);
+    setGiftSheetOpen(true);
   }
 
   function openEditForm(item: WishlistItem) {
@@ -90,7 +91,7 @@ export function WishlistScreen() {
     setComment(item.comment);
     setLink(item.link);
     setError('');
-    setShowForm(true);
+    setGiftSheetOpen(true);
   }
 
   async function handleSaveItem(e: React.FormEvent) {
@@ -114,7 +115,7 @@ export function WishlistScreen() {
         setItems((prev) => [res.item, ...prev]);
       }
       triggerHaptic('success');
-      setShowForm(false);
+      setGiftSheetOpen(false);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -177,67 +178,6 @@ export function WishlistScreen() {
       />
 
       <div className="tg-content">
-        {showForm && (
-          <form
-            onSubmit={handleSaveItem}
-            className="tg-card-ios gift-pop"
-            style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong style={{ fontSize: 16 }}>
-                {editing ? 'Редактировать желание' : 'Новое желание'}
-              </strong>
-              <button
-                type="button"
-                className="tg-text-btn"
-                style={{ fontSize: 15 }}
-                onClick={() => setShowForm(false)}
-              >
-                {t('cancel')}
-              </button>
-            </div>
-
-            <OutlinedInput
-              label="Название подарка"
-              inputBg="#ffffff"
-              placeholder="Например: Термокружка или книга"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
-
-            <OutlinedInput
-              label="Размер / цвет (опционально)"
-              inputBg="#ffffff"
-              placeholder="Например: M, чёрный"
-              value={sizeNote}
-              onChange={(e) => setSizeNote(e.target.value)}
-            />
-
-            <OutlinedInput
-              label="Ссылка (Kaspi, Ozon, WB...)"
-              inputBg="#ffffff"
-              placeholder="https://..."
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-            />
-
-            <OutlinedTextarea
-              label="Комментарий для Санты"
-              inputBg="#ffffff"
-              placeholder="Любые уточнения и пожелания"
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-            />
-
-            {error && <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 13 }}>{error}</p>}
-
-            <button type="submit" className="tg-button-ios" disabled={saving}>
-              {saving ? t('saving') : t('save')}
-            </button>
-          </form>
-        )}
-
         {loading ? (
           <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>
             ...
@@ -319,10 +259,86 @@ export function WishlistScreen() {
         )}
       </div>
 
-      {/* Draggable auto-expanding "Not to Gift" bottom sheet */}
+      {/* Draggable bottom sheet for Gift (+ Add / Edit) matching Figma 21:3471 */}
+      <DraggableBottomSheet
+        open={giftSheetOpen}
+        onClose={() => {
+          if (!saving) setGiftSheetOpen(false);
+        }}
+        title={t('giftModalTitle')}
+        ariaLabel={t('giftModalTitle')}
+      >
+        <form
+          onSubmit={handleSaveItem}
+          style={{
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 18,
+            paddingTop: 12,
+          }}
+        >
+          <OutlinedInput
+            label={t('giftLabel')}
+            inputBg="#ffffff"
+            placeholder={t('giftPlaceholder')}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+          />
+
+          <OutlinedInput
+            label={t('optionalLabel')}
+            inputBg="#ffffff"
+            placeholder={t('optionalPlaceholder')}
+            value={sizeNote}
+            onChange={(e) => setSizeNote(e.target.value)}
+          />
+
+          <OutlinedInput
+            label={t('linkLabel')}
+            inputBg="#ffffff"
+            placeholder="https://..."
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+          />
+
+          <div className="tg-input-group" style={{ '--input-bg': '#ffffff' } as React.CSSProperties}>
+            <label className="tg-input-label">{t('commentLabel')}</label>
+            <textarea
+              ref={commentTextareaRef}
+              className="tg-textarea-field"
+              style={{
+                minHeight: 80,
+                resize: 'none',
+                overflowY: 'hidden',
+                transition: 'height 0.08s ease',
+              }}
+              placeholder={t('commentPlaceholder')}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+          </div>
+
+          {error && (
+            <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 13, textAlign: 'center' }}>
+              {error}
+            </p>
+          )}
+
+          <button type="submit" className="tg-button-ios" disabled={saving}>
+            {saving ? t('saving') : t('save')}
+          </button>
+        </form>
+      </DraggableBottomSheet>
+
+      {/* Draggable auto-expanding "Not to Gift" bottom sheet matching Figma 21:3435 */}
       <DraggableBottomSheet
         open={notSheetOpen}
-        onClose={() => setNotSheetOpen(false)}
+        onClose={() => {
+          if (!avoidSaving) setNotSheetOpen(false);
+        }}
+        title={t('notToGiftLabel')}
         ariaLabel={t('notToGiftLabel')}
       >
         <form

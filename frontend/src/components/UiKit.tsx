@@ -193,6 +193,7 @@ export function formatRuDate(iso: string): string {
 interface DraggableBottomSheetProps {
   open: boolean;
   onClose: () => void;
+  title?: string;
   ariaLabel?: string;
   children: React.ReactNode;
 }
@@ -200,6 +201,7 @@ interface DraggableBottomSheetProps {
 export function DraggableBottomSheet({
   open,
   onClose,
+  title,
   ariaLabel,
   children,
 }: DraggableBottomSheetProps) {
@@ -316,6 +318,7 @@ export function DraggableBottomSheet({
           onPointerCancel={handlePointerUp}
         >
           <div className="tg-sheet-handle" />
+          {title && <h3 className="tg-sheet-title">{title}</h3>}
           <button
             type="button"
             className="tg-sheet-close"
