@@ -143,18 +143,19 @@ test('verifies Telegram initData HMAC-SHA256 signature accurately', () => {
 test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, statuses, reveal, account delete', async () => {
   const { app } = createTestHarness();
 
-  // 1. Register 4 users via email/phone + password
+  // 1. Register 4 users via Telegram auth
   const users: Array<{ id: string; token: string; name: string }> = [];
   for (const [idx, name] of ['Organizer', 'Bob', 'Carol', 'Dave'].entries()) {
-    const reg = await invokeApp(app, '/api/auth/register', {
+    const reg = await invokeApp(app, '/api/auth/telegram', {
       method: 'POST',
       body: JSON.stringify({
-        identifier: `user${idx}@example.com`,
-        password: 'password123',
-        name,
+        devUser: {
+          telegramId: String(1000 + idx),
+          name,
+        },
       }),
     });
-    assert.equal(reg.status, 201);
+    assert.equal(reg.status, 200);
     users.push({
       id: (reg.json.user as { id: string }).id,
       token: reg.json.token as string,
@@ -346,11 +347,13 @@ test('demo seed creates 4 accounts and Astana IT University group (AITU26) idemp
     allowDevAuth: true,
   });
 
-  const login = await invokeApp(app, '/api/auth/login', {
+  const login = await invokeApp(app, '/api/auth/telegram', {
     method: 'POST',
     body: JSON.stringify({
-      identifier: DEMO_ACCOUNTS[0].email,
-      password: DEMO_ACCOUNTS[0].password,
+      devUser: {
+        telegramId: DEMO_ACCOUNTS[0].telegramId,
+        name: DEMO_ACCOUNTS[0].name,
+      },
     }),
   });
   assert.equal(login.status, 200);

@@ -7,6 +7,7 @@ export const DEMO_INVITE_CODE = 'AITU26';
 export const DEMO_ACCOUNTS = [
   {
     id: 'demo-user-alina',
+    telegramId: '900001',
     email: 'alina@santa.test',
     password: 'password123',
     name: 'Алина (Организатор)',
@@ -29,6 +30,7 @@ export const DEMO_ACCOUNTS = [
   },
   {
     id: 'demo-user-kirill',
+    telegramId: '900002',
     email: 'kirill@santa.test',
     password: 'password123',
     name: 'Кирилл Стрельцов',
@@ -51,6 +53,7 @@ export const DEMO_ACCOUNTS = [
   },
   {
     id: 'demo-user-diana',
+    telegramId: '900003',
     email: 'diana@santa.test',
     password: 'password123',
     name: 'Диана',
@@ -73,6 +76,7 @@ export const DEMO_ACCOUNTS = [
   },
   {
     id: 'demo-user-timur',
+    telegramId: '900004',
     email: 'timur@santa.test',
     password: 'password123',
     name: 'Тимур',
@@ -120,10 +124,11 @@ export function ensureDemoSeed(db: DatabaseSync): { seeded: boolean; groupId: st
 
       if (!existingUser) {
         db.prepare(
-          `INSERT INTO users (id, email, password_hash, name, avatar_url, avoid_note, is_onboarded, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+          `INSERT INTO users (id, telegram_id, email, password_hash, name, avatar_url, avoid_note, is_onboarded, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
         ).run(
           acc.id,
+          acc.telegramId,
           acc.email,
           hashPassword(acc.password),
           acc.name,

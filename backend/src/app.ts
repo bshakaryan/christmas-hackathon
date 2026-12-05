@@ -5,9 +5,7 @@ import { z } from 'zod';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   createAuthMiddleware,
-  hashPassword,
   signAuthToken,
-  verifyPassword,
   verifyTelegramInitData,
   type AuthedRequest,
 } from './auth.js';
@@ -161,76 +159,6 @@ export function createApp(
          VALUES (?, ?, ?, ?, ?, 0, ?)`,
       ).run(id, tgId, username, firstName, avatarUrl, now);
       user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRow;
-    }
-
-    const token = signAuthToken(user.id, config.jwtSecret);
-    res.json({ token, user: serializeUser(user) });
-  });
-
-  const registerSchema = z.object({
-    identifier: z.string().trim().min(3).max(120),
-    password: z.string().min(6).max(128),
-    name: z.string().trim().min(1).max(80),
-  });
-
-  app.post('/api/auth/register', (req, res) => {
-    const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Проверьте имя, логин (телефон/почту) и пароль (от 6 символов)' });
-      return;
-    }
-
-    const { identifier, password, name } = parsed.data;
-    const isEmail = identifier.includes('@');
-    const normalized = identifier.toLowerCase();
-
-    const existing = isEmail
-      ? db.prepare('SELECT id FROM users WHERE email = ?').get(normalized)
-      : db.prepare('SELECT id FROM users WHERE phone = ?').get(normalized);
-
-    if (existing) {
-      res.status(409).json({ error: 'Пользователь с таким контактом уже зарегистрирован' });
-      return;
-    }
-
-    const id = crypto.randomUUID();
-    const now = new Date().toISOString();
-    const passwordHash = hashPassword(password);
-
-    db.prepare(
-      `INSERT INTO users (id, email, phone, password_hash, name, avatar_url, is_onboarded, created_at)
-       VALUES (?, ?, ?, ?, ?, '/assets/figma/dino_avatar.png', 0, ?)`,
-    ).run(id, isEmail ? normalized : null, isEmail ? null : normalized, passwordHash, name, now);
-
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRow;
-    const token = signAuthToken(user.id, config.jwtSecret);
-    res.status(201).json({ token, user: serializeUser(user) });
-  });
-
-  const loginSchema = z.object({
-    identifier: z.string().trim().min(3).max(120),
-    password: z.string().min(1).max(128),
-  });
-
-  app.post('/api/auth/login', (req, res) => {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Введите телефон/почту и пароль' });
-      return;
-    }
-
-    const normalized = parsed.data.identifier.toLowerCase();
-    const isEmail = normalized.includes('@');
-
-    const user = (
-      isEmail
-        ? db.prepare('SELECT * FROM users WHERE email = ? AND is_deleted = 0').get(normalized)
-        : db.prepare('SELECT * FROM users WHERE phone = ? AND is_deleted = 0').get(normalized)
-    ) as (UserRow & { password_hash: string | null }) | undefined;
-
-    if (!user || !user.password_hash || !verifyPassword(parsed.data.password, user.password_hash)) {
-      res.status(401).json({ error: 'Неверный логин или пароль' });
-      return;
     }
 
     const token = signAuthToken(user.id, config.jwtSecret);

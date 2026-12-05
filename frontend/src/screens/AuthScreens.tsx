@@ -8,26 +8,17 @@ interface SignInScreenProps {
   onAuthenticated: (user: User) => void;
 }
 
-const DEMO_USERS = [
-  { email: 'alina@santa.test', label: 'Алина (Орг)' },
-  { email: 'kirill@santa.test', label: 'Кирилл' },
-  { email: 'diana@santa.test', label: 'Диана' },
-  { email: 'timur@santa.test', label: 'Тимур' },
-];
-
 export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
-  const [mode, setMode] = useState<'welcome' | 'credentials'>('welcome');
-  const [isRegister, setIsRegister] = useState(true);
-  const [name, setName] = useState('');
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const tg = getTelegramWebApp();
   const hasTelegramInitData = Boolean(tg?.initData);
+  const isLocalhost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-  async function handlePrimarySignIn() {
+  async function handleTelegramSignIn() {
     triggerHaptic('medium');
     setError('');
 
@@ -48,271 +39,91 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
       return;
     }
 
-    // Outside Telegram client: open Email/Phone/Quick login smoothly
-    setMode('credentials');
-  }
-
-  async function handleQuickTelegramDevSignIn() {
-    triggerHaptic('medium');
-    setError('');
-    setLoading(true);
-    try {
-      const randomId = String(Math.floor(100000 + Math.random() * 900000));
-      const res = await apiRequest<{ token: string; user: User }>('/auth/telegram', {
-        method: 'POST',
-        body: JSON.stringify({
-          devUser: {
-            telegramId: randomId,
-            name: 'Santa Guest',
-          },
-        }),
-      });
-      setStoredToken(res.token);
-      onAuthenticated(res.user);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
+    if (isLocalhost) {
+      setLoading(true);
+      try {
+        const res = await apiRequest<{ token: string; user: User }>('/auth/telegram', {
+          method: 'POST',
+          body: JSON.stringify({
+            devUser: {
+              telegramId: '100001',
+              name: 'Telegram User',
+            },
+          }),
+        });
+        setStoredToken(res.token);
+        onAuthenticated(res.user);
+      } catch (err) {
+        setError((err as Error).message);
+      } finally {
+        setLoading(false);
+      }
+      return;
     }
-  }
 
-  async function handleDemoAccountLogin(email: string) {
-    triggerHaptic('medium');
-    setError('');
-    setLoading(true);
-    try {
-      const res = await apiRequest<{ token: string; user: User }>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ identifier: email, password: 'password123' }),
-      });
-      setStoredToken(res.token);
-      onAuthenticated(res.user);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleCredentialsSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    triggerHaptic('medium');
-    setError('');
-    setLoading(true);
-    try {
-      const endpoint = isRegister ? '/auth/register' : '/auth/login';
-      const body = isRegister ? { identifier, password, name } : { identifier, password };
-      const res = await apiRequest<{ token: string; user: User }>(endpoint, {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
-      setStoredToken(res.token);
-      onAuthenticated(res.user);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
+    setError('Откройте мини-приложение через Telegram-бота для входа и регистрации.');
   }
 
   return (
     <div className="tg-app-shell">
       <AppHeader title="Secret Santa" />
 
-      {mode === 'welcome' ? (
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px 32px 48px',
-            gap: 24,
-            textAlign: 'center',
-          }}
-        >
-          <img
-            src="/assets/figma/fstik_santa.png"
-            alt="Secret Santa"
-            style={{ width: 152, height: 152, objectFit: 'contain' }}
-          />
+      <div
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px 32px 48px',
+          gap: 24,
+          textAlign: 'center',
+        }}
+      >
+        <img
+          src="/assets/figma/fstik_santa.png"
+          alt="Secret Santa"
+          style={{ width: 152, height: 152, objectFit: 'contain' }}
+        />
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <h2
-              style={{
-                margin: 0,
-                fontSize: 20,
-                fontWeight: 600,
-                lineHeight: '25px',
-                letterSpacing: '-0.45px',
-              }}
-            >
-              Secret Santa
-            </h2>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 17,
-                lineHeight: '22px',
-                letterSpacing: '-0.4px',
-                color: 'var(--hint_color)',
-              }}
-            >
-              Oops, first time?
-            </p>
-          </div>
-
-          {error && (
-            <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 14 }}>{error}</p>
-          )}
-
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <button
-              type="button"
-              className="tg-button-ios"
-              disabled={loading}
-              onClick={handlePrimarySignIn}
-            >
-              {loading ? 'Signing In...' : 'Sign In'}
-            </button>
-
-            {!hasTelegramInitData && (
-              <button
-                type="button"
-                className="tg-button-ios secondary"
-                disabled={loading}
-                onClick={handleQuickTelegramDevSignIn}
-              >
-                Быстрый вход (Demo Telegram)
-              </button>
-            )}
-
-            {hasTelegramInitData && (
-              <button
-                type="button"
-                className="tg-text-btn"
-                style={{ justifyContent: 'center', fontSize: 15, marginTop: 4 }}
-                onClick={() => setMode('credentials')}
-              >
-                Войти по почте или телефону
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <form
-          onSubmit={handleCredentialsSubmit}
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            padding: '24px 24px 36px',
-            gap: 18,
-          }}
-        >
-          <div style={{ textAlign: 'center', marginBottom: 6 }}>
-            <img
-              src="/assets/figma/fstik_santa.png"
-              alt="Secret Santa"
-              style={{ width: 92, height: 92, objectFit: 'contain' }}
-            />
-            <h2 style={{ margin: '8px 0 4px', fontSize: 20, fontWeight: 600 }}>
-              {isRegister ? 'Регистрация' : 'Вход в аккаунт'}
-            </h2>
-            <p style={{ margin: 0, fontSize: 14, color: 'var(--hint_color)' }}>
-              По номеру телефона или электронной почте
-            </p>
-          </div>
-
-          {isRegister && (
-            <OutlinedInput
-              label="Имя"
-              placeholder="Kirill Streltsov"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          )}
-
-          <OutlinedInput
-            label="Телефон или Email"
-            placeholder="+7 777 123 45 67 или name@mail.com"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            required
-          />
-
-          <OutlinedInput
-            label="Пароль"
-            type="password"
-            placeholder="Минимум 6 символов"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-
-          {error && (
-            <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 14, textAlign: 'center' }}>
-              {error}
-            </p>
-          )}
-
-          <button type="submit" className="tg-button-ios" disabled={loading}>
-            {loading ? 'Загрузка...' : isRegister ? 'Sign In' : 'Войти'}
-          </button>
-
-          <button
-            type="button"
-            className="tg-text-btn"
-            style={{ justifyContent: 'center', fontSize: 15 }}
-            onClick={() => {
-              setError('');
-              setIsRegister((prev) => !prev);
-            }}
-          >
-            {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Создать'}
-          </button>
-
-          <button
-            type="button"
-            className="tg-text-btn"
-            style={{ justifyContent: 'center', fontSize: 14, color: 'var(--hint_color)' }}
-            onClick={() => setMode('welcome')}
-          >
-            ← Назад
-          </button>
-
-          <div
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <h2
             style={{
-              marginTop: 6,
-              paddingTop: 14,
-              borderTop: '1px solid rgba(0, 0, 0, 0.08)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
+              margin: 0,
+              fontSize: 20,
+              fontWeight: 600,
+              lineHeight: '25px',
+              letterSpacing: '-0.45px',
             }}
           >
-            <span style={{ fontSize: 12, color: 'var(--hint_color)', textAlign: 'center' }}>
-              Тестовая группа «Astana IT University» (код <strong>AITU26</strong>):
-            </span>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {DEMO_USERS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  className="tg-pill-btn ghost"
-                  disabled={loading}
-                  onClick={() => handleDemoAccountLogin(acc.email)}
-                  style={{ fontSize: 13, padding: '8px 10px' }}
-                >
-                  {acc.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </form>
-      )}
+            Secret Santa
+          </h2>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 17,
+              lineHeight: '22px',
+              letterSpacing: '-0.4px',
+              color: 'var(--hint_color)',
+            }}
+          >
+            Oops, first time?
+          </p>
+        </div>
+
+        {error && (
+          <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 14 }}>{error}</p>
+        )}
+
+        <button
+          type="button"
+          className="tg-button-ios"
+          disabled={loading}
+          onClick={handleTelegramSignIn}
+        >
+          {loading ? 'Signing In...' : 'Sign In'}
+        </button>
+      </div>
     </div>
   );
 }
