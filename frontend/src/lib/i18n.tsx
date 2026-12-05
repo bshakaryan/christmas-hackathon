@@ -85,6 +85,9 @@ const DICT = {
 
     noChats: 'Анонимные чаты появятся автоматически сразу после проведения жеребьёвки в любой из ваших групп.',
     chatPlaceholder: 'Анонимное сообщение...',
+    noMessagesYet: 'Сообщений пока нет.',
+    tapToSendMessage: 'Нажмите, чтобы написать',
+    groupPrefix: 'Группа:',
   },
   en: {
     tabGroups: 'Groups',
@@ -160,6 +163,9 @@ const DICT = {
 
     noChats: 'Anonymous chats will appear automatically once a draw is completed in any of your groups.',
     chatPlaceholder: 'Anonymous message...',
+    noMessagesYet: 'No messages yet.',
+    tapToSendMessage: 'Tap, to send message',
+    groupPrefix: 'Group:',
   },
   kk: {
     tabGroups: 'Топтар',
@@ -235,6 +241,9 @@ const DICT = {
 
     noChats: 'Кез келген топта жеребе өткен соң жасырын чаттар автоматты түрде ашылады.',
     chatPlaceholder: 'Жасырын хабарлама...',
+    noMessagesYet: 'Әзірге хабарламалар жоқ.',
+    tapToSendMessage: 'Жазу үшін басыңыз',
+    groupPrefix: 'Топ:',
   },
 } as const;
 

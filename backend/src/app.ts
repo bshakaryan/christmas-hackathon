@@ -1044,14 +1044,21 @@ export function createApp(
     if (role === 'to-recipient') {
       return db
         .prepare(
-          `SELECT a.id, a.giver_id, a.receiver_id, u.name as recipientName, g.name as groupName
+          `SELECT a.id, a.giver_id, a.receiver_id, u.name as recipientName, u.avatar_url as recipientAvatar, g.name as groupName
            FROM assignments a
            JOIN users u ON u.id = a.receiver_id
            JOIN groups g ON g.id = a.group_id
            WHERE a.group_id = ? AND a.giver_id = ?`,
         )
         .get(groupId, userId) as
-        | { id: string; giver_id: string; receiver_id: string; recipientName: string; groupName: string }
+        | {
+            id: string;
+            giver_id: string;
+            receiver_id: string;
+            recipientName: string;
+            recipientAvatar: string;
+            groupName: string;
+          }
         | undefined;
     }
     if (role === 'from-santa') {
@@ -1063,7 +1070,14 @@ export function createApp(
            WHERE a.group_id = ? AND a.receiver_id = ?`,
         )
         .get(groupId, userId) as
-        | { id: string; giver_id: string; receiver_id: string; groupName: string; recipientName?: string }
+        | {
+            id: string;
+            giver_id: string;
+            receiver_id: string;
+            groupName: string;
+            recipientName?: string;
+            recipientAvatar?: string;
+          }
         | undefined;
     }
     return undefined;
@@ -1115,7 +1129,8 @@ export function createApp(
       peerTitle:
         role === 'to-recipient'
           ? `Получатель: ${assignment.recipientName}`
-          : 'Ваш Тайный Санта',
+          : 'Тайный Санта',
+      peerAvatar: role === 'to-recipient' ? assignment.recipientAvatar || null : null,
       groupName: assignment.groupName,
       messages,
     });

@@ -271,11 +271,12 @@ test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, stat
   });
   assert.equal(msgRes.status, 201);
 
-  // Bob reads from-santa chat: sender identity MUST be masked!
+  // Bob reads from-santa chat: sender identity and avatar MUST be masked!
   const bobInbox = await invokeApp(app, `/api/groups/${group.id}/chat/from-santa`, {
     token: bob.token,
   });
   assert.equal(bobInbox.status, 200);
+  assert.equal(bobInbox.json.peerAvatar, null);
   const msgs = bobInbox.json.messages as Array<{
     text: string;
     isMine: boolean;

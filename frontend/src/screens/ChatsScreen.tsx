@@ -22,6 +22,7 @@ export function ChatsScreen({
   const [loadingThreads, setLoadingThreads] = useState(true);
 
   const [peerTitle, setPeerTitle] = useState('');
+  const [peerAvatar, setPeerAvatar] = useState<string | null>(null);
   const [groupName, setGroupName] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -32,7 +33,7 @@ export function ChatsScreen({
     try {
       const res = await apiRequest<{ threads: ChatThread[] }>('/chats');
       setThreads(res.threads);
-      const totalUnread = res.threads.reduce((acc, t) => acc + (t.unreadCount || 0), 0);
+      const totalUnread = res.threads.reduce((acc, item) => acc + (item.unreadCount || 0), 0);
       onUnreadChange(totalUnread);
     } finally {
       setLoadingThreads(false);
@@ -42,10 +43,12 @@ export function ChatsScreen({
   async function loadMessages(groupId: string, role: 'to-recipient' | 'from-santa') {
     const res = await apiRequest<{
       peerTitle: string;
+      peerAvatar: string | null;
       groupName: string;
       messages: ChatMessage[];
     }>(`/groups/${groupId}/chat/${role}`);
     setPeerTitle(res.peerTitle);
+    setPeerAvatar(res.peerAvatar ?? null);
     setGroupName(res.groupName);
     setMessages(res.messages);
   }
@@ -60,6 +63,7 @@ export function ChatsScreen({
 
   useEffect(() => {
     if (!selectedThread) return;
+    setPeerAvatar(null);
     void loadMessages(selectedThread.groupId, selectedThread.role);
     const timer = setInterval(() => {
       void loadMessages(selectedThread.groupId, selectedThread.role);
@@ -95,13 +99,62 @@ export function ChatsScreen({
   }
 
   if (selectedThread) {
+    const rightAvatar =
+      selectedThread.role === 'to-recipient' ? (
+        peerAvatar ? (
+          <img
+            src={peerAvatar}
+            alt={peerTitle}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: '999px',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: '999px',
+              background: '#7a1c1c',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 16,
+              fontWeight: 600,
+            }}
+          >
+            {peerTitle.replace(/^Получатель:\s*/i, '').charAt(0).toUpperCase() || 'R'}
+          </div>
+        )
+      ) : (
+        <div
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: '999px',
+            background: '#ff5c5c',
+            color: '#ffffff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 16,
+            fontWeight: 600,
+          }}
+        >
+          S
+        </div>
+      );
+
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <AppHeader
-          title={peerTitle || 'Анонимный чат'}
-          subtitle={`${groupName} • ${
-            selectedThread.role === 'to-recipient' ? 'Вы Санта 🎅' : 'Санта скрыт 🔒'
-          }`}
+          title={peerTitle || 'Тайный Санта'}
+          subtitle={groupName}
           left={
             <button
               type="button"
@@ -115,6 +168,7 @@ export function ChatsScreen({
               {t('back')}
             </button>
           }
+          right={rightAvatar}
         />
 
         <div
@@ -130,9 +184,15 @@ export function ChatsScreen({
           {messages.length === 0 ? (
             <div
               className="tg-card-ios"
-              style={{ padding: 20, textAlign: 'center', color: 'var(--hint_color)', fontSize: 14, marginTop: 20 }}
+              style={{
+                padding: 20,
+                textAlign: 'center',
+                color: 'var(--hint_color)',
+                fontSize: 14,
+                marginTop: 20,
+              }}
             >
-              Сообщений пока нет. Напишите первым — анонимность гарантирована!
+              {t('noMessagesYet')}
             </div>
           ) : (
             messages.map((m) => (
@@ -151,7 +211,14 @@ export function ChatsScreen({
                 }}
               >
                 {!m.isMine && (
-                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--link_color)', marginBottom: 2 }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      color: 'var(--link_color)',
+                      marginBottom: 2,
+                    }}
+                  >
                     {m.senderLabel}
                   </div>
                 )}
@@ -164,7 +231,10 @@ export function ChatsScreen({
                     marginTop: 3,
                   }}
                 >
-                  {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {new Date(m.createdAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </div>
               </div>
             ))
@@ -219,90 +289,154 @@ export function ChatsScreen({
     <>
       <AppHeader title={t('tabChats')} />
 
-      <div className="tg-content">
+      <div className="tg-content" style={{ paddingLeft: 0, paddingRight: 0, paddingTop: 0, gap: 0 }}>
         {loadingThreads ? (
-          <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>
-            ...
-          </div>
+          <div style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>...</div>
         ) : threads.length === 0 ? (
-          <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)', fontSize: 15 }}>
-            {t('noChats')}
-          </div>
-        ) : (
-          threads.map((t) => (
+          <div style={{ padding: 24 }}>
             <div
-              key={`${t.groupId}-${t.role}`}
-              role="button"
-              tabIndex={0}
               className="tg-card-ios"
-              onClick={() => {
-                triggerHaptic('light');
-                onSelectThread({ groupId: t.groupId, role: t.role });
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') onSelectThread({ groupId: t.groupId, role: t.role });
-              }}
               style={{
-                padding: '14px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                cursor: 'pointer',
+                padding: 24,
+                textAlign: 'center',
+                color: 'var(--hint_color)',
+                fontSize: 15,
               }}
             >
-              <img
-                src={t.avatarUrl}
-                alt={t.title}
-                style={{ width: 48, height: 48, borderRadius: '999px', objectFit: 'cover', flexShrink: 0 }}
-              />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <strong
+              {t('noChats')}
+            </div>
+          </div>
+        ) : (
+          <div style={{ background: '#ffffff' }}>
+            {threads.map((item, idx) => (
+              <div
+                key={`${item.groupId}-${item.role}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onSelectThread({ groupId: item.groupId, role: item.role });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    onSelectThread({ groupId: item.groupId, role: item.role });
+                  }
+                }}
+                style={{
+                  padding: '11px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  cursor: 'pointer',
+                  borderBottom:
+                    idx < threads.length - 1 ? '0.5px solid rgba(0, 0, 0, 0.1)' : 'none',
+                }}
+              >
+                {item.role === 'to-recipient' ? (
+                  <img
+                    src={item.avatarUrl}
+                    alt={item.title}
                     style={{
-                      fontSize: 16,
+                      width: 64,
+                      height: 64,
+                      borderRadius: '999px',
+                      objectFit: 'cover',
+                      flexShrink: 0,
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: '999px',
+                      background: '#ff5c5c',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 22,
+                      fontWeight: 500,
+                      flexShrink: 0,
+                    }}
+                  >
+                    S
+                  </div>
+                )}
+
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <strong
+                      style={{
+                        fontSize: 15,
+                        fontWeight: 600,
+                        lineHeight: '20px',
+                        letterSpacing: '-0.23px',
+                        color: '#000000',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {item.title}
+                    </strong>
+                    {item.unreadCount > 0 && (
+                      <span
+                        style={{
+                          minWidth: 20,
+                          height: 20,
+                          padding: '0 6px',
+                          borderRadius: 999,
+                          background: 'var(--link_color)',
+                          color: '#fff',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {item.unreadCount}
+                      </span>
+                    )}
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: 15,
+                      lineHeight: '20px',
+                      color: '#000000',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {t.title}
-                  </strong>
-                  {t.unreadCount > 0 && (
-                    <span
-                      style={{
-                        minWidth: 20,
-                        height: 20,
-                        padding: '0 6px',
-                        borderRadius: 999,
-                        background: 'var(--link_color)',
-                        color: '#fff',
-                        fontSize: 12,
-                        fontWeight: 700,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {t.unreadCount}
-                    </span>
-                  )}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--link_color)', marginTop: 1 }}>{t.subtitle}</div>
-                <div
-                  style={{
-                    fontSize: 13,
-                    color: 'var(--hint_color)',
-                    marginTop: 3,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {t.lastMessage || 'Нажмите, чтобы написать сообщение'}
+                    {t('groupPrefix')} {item.groupName}
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: 15,
+                      lineHeight: '20px',
+                      color: '#a2acb0',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {item.lastMessage || t('tapToSendMessage')}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
     </>
