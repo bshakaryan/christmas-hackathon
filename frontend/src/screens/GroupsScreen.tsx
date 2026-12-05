@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Users } from 'lucide-react';
 import { AppHeader, formatRuDate } from '../components/UiKit';
+import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
 import type { GroupSummary } from '../types';
 
@@ -12,12 +13,6 @@ interface GroupsScreenProps {
   onOpenGroup: (groupId: string) => void;
 }
 
-function statusBadge(status: GroupSummary['status']) {
-  if (status === 'open') return { label: 'Набор открыт', cls: 'open' };
-  if (status === 'drawn') return { label: 'Жеребьёвка прошла', cls: 'drawn' };
-  return { label: 'Пары раскрыты ✨', cls: 'revealed' };
-}
-
 export function GroupsScreen({
   groups,
   loading,
@@ -25,10 +20,18 @@ export function GroupsScreen({
   onCreateClick,
   onOpenGroup,
 }: GroupsScreenProps) {
+  const { t } = useI18n();
+
+  function statusText(status: GroupSummary['status']) {
+    if (status === 'open') return { label: t('statusOpen'), cls: 'open' };
+    if (status === 'drawn') return { label: t('statusDrawn'), cls: 'drawn' };
+    return { label: t('statusRevealed'), cls: 'revealed' };
+  }
+
   return (
     <>
       <AppHeader
-        title="Groups"
+        title={t('tabGroups')}
         left={
           <button
             type="button"
@@ -38,7 +41,7 @@ export function GroupsScreen({
               onJoinClick();
             }}
           >
-            Join
+            {t('join')}
           </button>
         }
         right={
@@ -50,7 +53,7 @@ export function GroupsScreen({
               onCreateClick();
             }}
           >
-            Create
+            {t('create')}
           </button>
         }
       />
@@ -58,7 +61,7 @@ export function GroupsScreen({
       <div className="tg-content">
         {loading ? (
           <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>
-            Загрузка групп...
+            {t('loadingGroups')}
           </div>
         ) : groups.length === 0 ? (
           <div
@@ -79,24 +82,24 @@ export function GroupsScreen({
             />
             <div>
               <h3 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 600 }}>
-                Пока нет ни одной группы
+                {t('noGroupsTitle')}
               </h3>
               <p style={{ margin: 0, fontSize: 14, color: 'var(--hint_color)', lineHeight: '20px' }}>
-                Создайте свою новогоднюю группу или вступите по коду приглашения
+                {t('noGroupsDesc')}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 10, width: '100%' }}>
               <button type="button" className="tg-button-ios secondary" onClick={onJoinClick}>
-                Вступить
+                {t('join')}
               </button>
               <button type="button" className="tg-button-ios" onClick={onCreateClick}>
-                Создать группу
+                {t('createGroupBtn')}
               </button>
             </div>
           </div>
         ) : (
           groups.map((group) => {
-            const badge = statusBadge(group.status);
+            const badge = statusText(group.status);
             return (
               <div
                 key={group.id}

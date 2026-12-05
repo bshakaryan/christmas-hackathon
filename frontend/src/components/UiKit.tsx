@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
 
 export type MainTab = 'groups' | 'wishlist' | 'chats' | 'profile';
@@ -41,14 +42,19 @@ interface TabBarProps {
   unreadChats?: number;
 }
 
-const TABS: Array<{ id: MainTab; label: string; iconPath: string }> = [
-  { id: 'groups', label: 'Groups', iconPath: '/assets/figma/group_24.svg' },
-  { id: 'wishlist', label: 'Wishlist', iconPath: '/assets/figma/heart_28.svg' },
-  { id: 'chats', label: 'Chats', iconPath: '/assets/figma/channel_25.svg' },
-  { id: 'profile', label: 'Profile', iconPath: '/assets/figma/person_24.svg' },
+const TABS: Array<{
+  id: MainTab;
+  labelKey: 'tabGroups' | 'tabWishlist' | 'tabChats' | 'tabProfile';
+  iconPath: string;
+}> = [
+  { id: 'groups', labelKey: 'tabGroups', iconPath: '/assets/figma/group_24.svg' },
+  { id: 'wishlist', labelKey: 'tabWishlist', iconPath: '/assets/figma/heart_28.svg' },
+  { id: 'chats', labelKey: 'tabChats', iconPath: '/assets/figma/channel_25.svg' },
+  { id: 'profile', labelKey: 'tabProfile', iconPath: '/assets/figma/person_24.svg' },
 ];
 
 export function TabBar({ activeTab, onSelect, unreadChats = 0 }: TabBarProps) {
+  const { t } = useI18n();
   return (
     <nav className="tg-tabbar" aria-label="Primary navigation">
       {TABS.map((tab) => {
@@ -75,7 +81,7 @@ export function TabBar({ activeTab, onSelect, unreadChats = 0 }: TabBarProps) {
                 <span className="tg-tab-badge">{unreadChats > 9 ? '9+' : unreadChats}</span>
               )}
             </div>
-            <span className="tg-tab-label">{tab.label}</span>
+            <span className="tg-tab-label">{t(tab.labelKey)}</span>
           </button>
         );
       })}

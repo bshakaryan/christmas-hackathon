@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { ExternalLink, Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import { AppHeader, OutlinedInput, OutlinedTextarea } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
 import type { WishlistItem } from '../types';
 
 export function WishlistScreen() {
+  const { t } = useI18n();
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [avoidNote, setAvoidNote] = useState('');
   const [savedAvoid, setSavedAvoid] = useState('');
@@ -118,7 +120,7 @@ export function WishlistScreen() {
   return (
     <>
       <AppHeader
-        title="Wishlist"
+        title={t('tabWishlist')}
         right={
           <button
             type="button"
@@ -129,7 +131,7 @@ export function WishlistScreen() {
             }}
           >
             <Plus size={16} />
-            <span>Add</span>
+            <span>{t('add')}</span>
           </button>
         }
       />
@@ -139,12 +141,12 @@ export function WishlistScreen() {
         <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <ShieldAlert size={18} color="#e53935" />
-            <strong style={{ fontSize: 16 }}>Что точно не дарить</strong>
+            <strong style={{ fontSize: 16 }}>{t('avoidTitle')}</strong>
           </div>
           <OutlinedTextarea
-            label="Ограничения и аллергии"
+            label={t('avoidTitle')}
             inputBg="#ffffff"
-            placeholder="Например: без сладкого, аллергия на цитрус, не ношу шерсть, размер одежды M"
+            placeholder={t('avoidPlaceholder')}
             value={avoidNote}
             onChange={(e) => setAvoidNote(e.target.value)}
           />
@@ -156,7 +158,7 @@ export function WishlistScreen() {
               disabled={avoidSaving}
               onClick={handleSaveAvoid}
             >
-              {avoidSaving ? 'Сохраняем...' : 'Сохранить ограничения'}
+              {avoidSaving ? t('saving') : t('saveAvoid')}
             </button>
           )}
         </div>
@@ -229,10 +231,10 @@ export function WishlistScreen() {
         ) : items.length === 0 ? (
           <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center' }}>
             <p style={{ margin: '0 0 12px', color: 'var(--hint_color)', fontSize: 15 }}>
-              Ваш вишлист пока пуст. Добавьте пару идей, чтобы Тайному Санте было проще выбрать подарок!
+              {t('emptyWishlist')}
             </p>
             <button type="button" className="tg-button-ios secondary" onClick={openNewForm}>
-              Добавить первое желание
+              {t('addFirstWish')}
             </button>
           </div>
         ) : (

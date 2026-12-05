@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
 import { AppHeader } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
 import type { ChatMessage, ChatThread } from '../types';
 
@@ -16,6 +17,7 @@ export function ChatsScreen({
   onSelectThread,
   onUnreadChange,
 }: ChatsScreenProps) {
+  const { t } = useI18n();
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [loadingThreads, setLoadingThreads] = useState(true);
 
@@ -110,7 +112,7 @@ export function ChatsScreen({
                 void loadThreads();
               }}
             >
-              Back
+              {t('back')}
             </button>
           }
         />
@@ -184,7 +186,7 @@ export function ChatsScreen({
           <input
             className="tg-input-field"
             style={{ height: 42, borderRadius: 21 }}
-            placeholder="Анонимное сообщение..."
+            placeholder={t('chatPlaceholder')}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />
@@ -215,16 +217,16 @@ export function ChatsScreen({
 
   return (
     <>
-      <AppHeader title="Chats" />
+      <AppHeader title={t('tabChats')} />
 
       <div className="tg-content">
         {loadingThreads ? (
           <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>
-            Загрузка чатов...
+            ...
           </div>
         ) : threads.length === 0 ? (
           <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)', fontSize: 15 }}>
-            Анонимные чаты появятся автоматически сразу после проведения жеребьёвки в любой из ваших групп.
+            {t('noChats')}
           </div>
         ) : (
           threads.map((t) => (

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AppHeader, OutlinedTextarea, formatRuDate, resizeImageToDataUrl } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { getTelegramWebApp, triggerHaptic } from '../lib/telegram';
 import type {
   GroupDetailResponse,
@@ -37,6 +38,7 @@ export function GroupDetailScreen({
   onBack,
   onOpenChat,
 }: GroupDetailScreenProps) {
+  const { t } = useI18n();
   const [detail, setDetail] = useState<GroupDetailResponse | null>(null);
   const [assignment, setAssignment] = useState<MyAssignment | null>(null);
   const [santaStatus, setSantaStatus] = useState<MySantaStatus | null>(null);
@@ -310,13 +312,13 @@ export function GroupDetailScreen({
               onBack();
             }}
           >
-            Back
+            {t('back')}
           </button>
         }
         right={
           <button type="button" className="tg-pill-btn ghost" onClick={handleShareInvite}>
             <Share2 size={15} />
-            <span>Share</span>
+            <span>{t('share')}</span>
           </button>
         }
       />

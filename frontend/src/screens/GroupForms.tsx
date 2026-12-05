@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { AppHeader, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
 import type { GroupSummary } from '../types';
 
@@ -21,6 +22,7 @@ function extractInviteChars(raw: string): string {
 }
 
 export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGroupScreenProps) {
+  const { t } = useI18n();
   const initialClean = extractInviteChars(initialCode);
   const [digits, setDigits] = useState<string[]>(() =>
     Array.from({ length: CODE_LENGTH }, (_, i) => initialClean[i] || ''),
@@ -152,7 +154,7 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
   return (
     <>
       <AppHeader
-        title="Join Group"
+        title={t('joinGroupTitle')}
         left={
           <button
             type="button"
@@ -162,7 +164,7 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
               onCancel();
             }}
           >
-            Back
+            {t('back')}
           </button>
         }
       />
@@ -187,7 +189,7 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
             textAlign: 'center',
           }}
         >
-          Enter Code
+          {t('enterCode')}
         </h3>
 
         <div
@@ -232,12 +234,12 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
         <div style={{ minHeight: 22, textAlign: 'center', padding: '0 16px' }}>
           {status === 'submitting' && (
             <span style={{ fontSize: 14, color: 'var(--link_color)', fontWeight: 500 }}>
-              Проверяем код и добавляем в группу...
+              {t('checkingCode')}
             </span>
           )}
           {status === 'success' && (
             <span style={{ fontSize: 14, color: 'var(--festive-green)', fontWeight: 600 }}>
-              Готово! Открываем группу...
+              {t('joinedOpening')}
             </span>
           )}
           {status === 'error' && errorMessage && (
@@ -277,6 +279,7 @@ const COVER_PRESETS = [
 ];
 
 export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProps) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [budget, setBudget] = useState('5000');
   const [currency, setCurrency] = useState('₸');
@@ -323,7 +326,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
   return (
     <>
       <AppHeader
-        title="Create Group"
+        title={t('createGroupTitle')}
         left={
           <button
             type="button"
@@ -333,7 +336,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
               onCancel();
             }}
           >
-            Back
+            {t('back')}
           </button>
         }
       />
@@ -378,9 +381,9 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
             </div>
 
             <OutlinedInput
-              label="Название группы"
+              label={t('groupNameLabel')}
               inputBg="#ffffff"
-              placeholder="Например: Astana IT University"
+              placeholder="Astana IT University"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -388,7 +391,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 10 }}>
               <OutlinedInput
-                label="Бюджет подарка"
+                label={t('budgetLabel')}
                 inputBg="#ffffff"
                 type="number"
                 min={0}
@@ -397,7 +400,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
                 required
               />
               <div className="tg-input-group" style={{ '--input-bg': '#ffffff' } as React.CSSProperties}>
-                <label className="tg-input-label">Валюта</label>
+                <label className="tg-input-label">{t('currencyLabel')}</label>
                 <select
                   className="tg-input-field"
                   value={currency}
@@ -413,7 +416,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <OutlinedInput
-                label="Дата жеребьёвки"
+                label={t('drawDateLabel')}
                 inputBg="#ffffff"
                 type="date"
                 value={drawDate}
@@ -421,7 +424,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
                 required
               />
               <OutlinedInput
-                label="День вручения"
+                label={t('giftDateLabel')}
                 inputBg="#ffffff"
                 type="date"
                 value={giftDate}
@@ -442,7 +445,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
             >
               <span style={{ fontSize: 14, color: 'var(--text_color)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Sparkles size={16} color="var(--link_color)" />
-                Автожеребьёвка в назначенную дату
+                {t('autoDrawLabel')}
               </span>
               <input
                 type="checkbox"
@@ -460,7 +463,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
           )}
 
           <button type="submit" className="tg-button-ios" disabled={loading}>
-            {loading ? 'Создаём...' : 'Create Group'}
+            {loading ? t('saving') : t('createGroupBtn')}
           </button>
         </form>
       </div>
