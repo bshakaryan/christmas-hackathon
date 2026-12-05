@@ -10,8 +10,16 @@ import { ensureDemoSeed } from './seed.js';
 const PORT = Number(process.env.PORT || 3001);
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-production';
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
-const WEBAPP_URL = process.env.WEBAPP_URL || 'http://localhost:5173';
-const DB_PATH = process.env.DB_PATH || './data/secret-santa.db';
+const WEBAPP_URL =
+  process.env.WEBAPP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173';
+
+const backendRoot = path.resolve(import.meta.dirname, '..');
+const rawDbPath = process.env.DB_PATH || './data/secret-santa.db';
+const DB_PATH =
+  rawDbPath === ':memory:' || path.isAbsolute(rawDbPath)
+    ? rawDbPath
+    : path.resolve(backendRoot, rawDbPath);
+
 const ALLOW_DEV_AUTH = process.env.ALLOW_DEV_AUTH !== 'false';
 
 const db = createDatabase(DB_PATH);
@@ -26,9 +34,14 @@ const app = createApp(db, notifier, {
   allowDevAuth: ALLOW_DEV_AUTH,
 });
 
-// Serve built frontend in production if present
-const frontendDist = path.resolve(process.cwd(), '../frontend/dist');
-if (fs.existsSync(frontendDist)) {
+// Serve built frontend in production regardless of working directory
+const frontendCandidates = [
+  path.resolve(backendRoot, '../frontend/dist'),
+  path.resolve(process.cwd(), 'frontend/dist'),
+  path.resolve(process.cwd(), '../frontend/dist'),
+];
+const frontendDist = frontendCandidates.find((p) => fs.existsSync(p));
+if (frontendDist) {
   app.use(express.static(frontendDist));
   app.get('/{*splat}', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();

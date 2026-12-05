@@ -44,6 +44,20 @@ export function createNotificationService(
         console.error('[TelegramBot] Error:', err.message);
       });
 
+      if (webAppUrl && webAppUrl.startsWith('https://')) {
+        bot.api
+          .setChatMenuButton({
+            menu_button: {
+              type: 'web_app',
+              text: '🎅 Secret Santa',
+              web_app: { url: webAppUrl },
+            },
+          })
+          .catch((err) => {
+            console.warn('[TelegramBot] Could not set menu button:', err?.message ?? err);
+          });
+      }
+
       bot.start().catch((err) => {
         console.error('[TelegramBot] Failed to start polling:', err?.message ?? err);
       });
