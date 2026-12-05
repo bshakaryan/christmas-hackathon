@@ -52,6 +52,9 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
       });
       setStatus('success');
       triggerHaptic('success');
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
       setTimeout(() => {
         onJoined(res.groupId);
       }, 220);
@@ -64,7 +67,9 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
   }
 
   useEffect(() => {
-    inputRefs.current[0]?.focus();
+    if (initialClean.length < CODE_LENGTH) {
+      inputRefs.current[0]?.focus();
+    }
   }, []);
 
   useEffect(() => {

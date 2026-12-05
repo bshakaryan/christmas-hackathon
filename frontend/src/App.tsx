@@ -96,6 +96,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    setKeyboardOpen(false);
+  }, [activeTab, subView.type]);
+
+  useEffect(() => {
     const { startParam } = initTelegramMiniApp();
     if (startParam) {
       const codeMatch = startParam.match(/^(?:join_)?([A-Za-z0-9]{4,12})$/i);
