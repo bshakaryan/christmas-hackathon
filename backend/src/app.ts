@@ -277,15 +277,22 @@ export function createApp(
          FROM wishlist_items WHERE user_id = ? ORDER BY created_at DESC`,
       )
       .all(req.userId!);
-    const shares = db.prepare(
-      `SELECT gw.item_id as itemId, g.id, g.name FROM group_wishlist_items gw
-       JOIN groups g ON g.id = gw.group_id WHERE gw.user_id = ?`,
-    ).all(req.userId!) as Array<{ itemId: string; id: string; name: string }>;
-    res.json({ items: items.map((item) => ({
-      ...(item as object),
-      groups: shares.filter((share) => share.itemId === (item as { id: string }).id)
+    const shares = db
+      .prepare(
+        `SELECT gw.item_id as itemId, g.id, g.name
+         FROM group_wishlist_items gw
+         JOIN groups g ON g.id = gw.group_id
+         WHERE gw.user_id = ?`,
+      )
+      .all(req.userId!) as Array<{ itemId: string; id: string; name: string }>;
+
+    const itemsWithGroups = items.map((item) => ({
+      ...item,
+      groups: shares
+        .filter((share) => share.itemId === (item as { id: string }).id)
         .map(({ id, name }) => ({ id, name })),
-    })), avoidNote: user.avoid_note });
+    }));
+    res.json({ items: itemsWithGroups, avoidNote: user.avoid_note });
   });
 
   const wishlistItemSchema = z.object({
@@ -373,17 +380,27 @@ export function createApp(
 
   app.get('/api/groups/:id/my-wishlist', requireAuth, (req: AuthedRequest, res) => {
     const groupId = String(req.params.id);
-    const member = db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
+    const member = db
+      .prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
       .get(groupId, req.userId!);
-    if (!member) { res.status(403).json({ error: 'Нет доступа к группе' }); return; }
-    const items = db.prepare(
-      `SELECT w.id, w.title, w.comment, w.link, w.size_note as sizeNote,
-              CASE WHEN gw.item_id IS NULL THEN 0 ELSE 1 END as shared
-       FROM wishlist_items w LEFT JOIN group_wishlist_items gw
-         ON gw.item_id = w.id AND gw.user_id = w.user_id AND gw.group_id = ?
-       WHERE w.user_id = ? ORDER BY w.created_at DESC`,
-    ).all(groupId, req.userId!);
-    const note = db.prepare('SELECT avoid_note as avoidNote FROM group_avoid_notes WHERE group_id = ? AND user_id = ?')
+    if (!member) {
+      res.status(403).json({ error: 'Нет доступа к группе' });
+      return;
+    }
+
+    const items = db
+      .prepare(
+        `SELECT w.id, w.title, w.comment, w.link, w.size_note as sizeNote,
+                CASE WHEN gw.item_id IS NULL THEN 0 ELSE 1 END as shared
+         FROM wishlist_items w
+         LEFT JOIN group_wishlist_items gw
+           ON gw.item_id = w.id AND gw.user_id = w.user_id AND gw.group_id = ?
+         WHERE w.user_id = ?
+         ORDER BY w.created_at DESC`,
+      )
+      .all(groupId, req.userId!);
+    const note = db
+      .prepare('SELECT avoid_note as avoidNote FROM group_avoid_notes WHERE group_id = ? AND user_id = ?')
       .get(groupId, req.userId!) as { avoidNote: string } | undefined;
     res.json({ items, avoidNote: note?.avoidNote ?? '' });
   });
@@ -391,32 +408,52 @@ export function createApp(
   app.put('/api/groups/:id/my-wishlist/:itemId', requireAuth, (req: AuthedRequest, res) => {
     const groupId = String(req.params.id);
     const itemId = String(req.params.itemId);
-    const member = db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
+    const member = db
+      .prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
       .get(groupId, req.userId!);
-    const item = db.prepare('SELECT 1 FROM wishlist_items WHERE id = ? AND user_id = ?')
+    const item = db
+      .prepare('SELECT 1 FROM wishlist_items WHERE id = ? AND user_id = ?')
       .get(itemId, req.userId!);
-    if (!member || !item) { res.status(404).json({ error: 'Группа или позиция не найдена' }); return; }
+    if (!member || !item) {
+      res.status(404).json({ error: 'Группа или позиция не найдена' });
+      return;
+    }
+
     db.prepare('INSERT OR IGNORE INTO group_wishlist_items (group_id, item_id, user_id) VALUES (?, ?, ?)')
       .run(groupId, itemId, req.userId!);
     res.json({ ok: true });
   });
 
   app.delete('/api/groups/:id/my-wishlist/:itemId', requireAuth, (req: AuthedRequest, res) => {
-    const result = db.prepare('DELETE FROM group_wishlist_items WHERE group_id = ? AND item_id = ? AND user_id = ?')
+    const result = db
+      .prepare('DELETE FROM group_wishlist_items WHERE group_id = ? AND item_id = ? AND user_id = ?')
       .run(String(req.params.id), String(req.params.itemId), req.userId!);
-    if (!result.changes) { res.status(404).json({ error: 'Позиция не найдена в группе' }); return; }
+    if (!result.changes) {
+      res.status(404).json({ error: 'Позиция не найдена в группе' });
+      return;
+    }
     res.json({ ok: true });
   });
 
   app.put('/api/groups/:id/my-avoid', requireAuth, (req: AuthedRequest, res) => {
     const groupId = String(req.params.id);
-    const member = db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
+    const member = db
+      .prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
       .get(groupId, req.userId!);
-    if (!member) { res.status(403).json({ error: 'Нет доступа к группе' }); return; }
+    if (!member) {
+      res.status(403).json({ error: 'Нет доступа к группе' });
+      return;
+    }
     const parsed = z.object({ avoidNote: z.string().max(1000) }).safeParse(req.body);
-    if (!parsed.success) { res.status(400).json({ error: 'Слишком длинный текст' }); return; }
-    db.prepare(`INSERT INTO group_avoid_notes (group_id, user_id, avoid_note) VALUES (?, ?, ?)
-      ON CONFLICT(group_id, user_id) DO UPDATE SET avoid_note = excluded.avoid_note`)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Слишком длинный текст' });
+      return;
+    }
+
+    db.prepare(
+      `INSERT INTO group_avoid_notes (group_id, user_id, avoid_note) VALUES (?, ?, ?)
+       ON CONFLICT(group_id, user_id) DO UPDATE SET avoid_note = excluded.avoid_note`,
+    )
       .run(groupId, req.userId!, parsed.data.avoidNote);
     res.json({ avoidNote: parsed.data.avoidNote });
   });
@@ -657,15 +694,22 @@ export function createApp(
   app.delete('/api/groups/:id/members/:userId', requireAuth, (req: AuthedRequest, res) => {
     const groupId = String(req.params.id);
     const userId = String(req.params.userId);
-    const group = db.prepare('SELECT organizer_id, status FROM groups WHERE id = ?')
+    const group = db
+      .prepare('SELECT organizer_id, status FROM groups WHERE id = ?')
       .get(groupId) as { organizer_id: string; status: string } | undefined;
-    if (!group) { res.status(404).json({ error: 'Группа не найдена' }); return; }
+    if (!group) {
+      res.status(404).json({ error: 'Группа не найдена' });
+      return;
+    }
     if (group.organizer_id !== req.userId || userId === req.userId) {
-      res.status(403).json({ error: 'Только организатор может удалить другого участника' }); return;
+      res.status(403).json({ error: 'Только организатор может удалить другого участника' });
+      return;
     }
     if (group.status !== 'open') {
-      res.status(409).json({ error: 'После жеребьёвки удалять участников нельзя' }); return;
+      res.status(409).json({ error: 'После жеребьёвки удалять участников нельзя' });
+      return;
     }
+
     db.exec('BEGIN');
     try {
       db.prepare('DELETE FROM exclusions WHERE group_id = ? AND (user_a_id = ? OR user_b_id = ?)')
@@ -673,9 +717,16 @@ export function createApp(
       const result = db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?')
         .run(groupId, userId);
       db.exec('COMMIT');
-      if (!result.changes) { res.status(404).json({ error: 'Участник не найден' }); return; }
+
+      if (!result.changes) {
+        res.status(404).json({ error: 'Участник не найден' });
+        return;
+      }
       res.json({ ok: true });
-    } catch (err) { db.exec('ROLLBACK'); throw err; }
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
   });
 
   app.post('/api/groups/:id/exclusions', requireAuth, (req: AuthedRequest, res) => {

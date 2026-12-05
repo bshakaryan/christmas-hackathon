@@ -156,8 +156,12 @@ function SwipeableWishCard({
             {item.title}
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <button type="button" className="tg-icon-btn" aria-label={t('delete')}
-              onClick={() => void commitDelete()}>
+            <button
+              type="button"
+              className="tg-icon-btn"
+              aria-label={t('delete')}
+              onClick={() => void commitDelete()}
+            >
               <Trash2 size={20} color="var(--festive-red)" />
             </button>
             <button
@@ -361,9 +365,11 @@ export function WishlistScreen() {
 
   async function handleDelete(itemId: string): Promise<boolean> {
     const item = items.find((it) => it.id === itemId);
-    if (!window.confirm(item?.groups?.length
+    const message = item?.groups?.length
       ? `${t('deleteSharedWarning')} ${item.groups.map((group) => group.name).join(', ')}`
-      : t('deleteWishConfirm'))) return false;
+      : t('deleteWishConfirm');
+    if (!window.confirm(message)) return false;
+
     triggerHaptic('light');
     try {
       await apiRequest(`/wishlist/${itemId}`, { method: 'DELETE' });

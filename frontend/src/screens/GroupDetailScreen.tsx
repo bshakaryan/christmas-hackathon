@@ -26,6 +26,8 @@ import type {
   WishlistItem,
 } from '../types';
 
+type GroupWishlistItem = WishlistItem & { shared: number };
+
 interface GroupDetailScreenProps {
   groupId: string;
   currentUserId: string;
@@ -47,7 +49,7 @@ export function GroupDetailScreen({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const [myWishlist, setMyWishlist] = useState<Array<WishlistItem & { shared: number }>>([]);
+  const [myWishlist, setMyWishlist] = useState<GroupWishlistItem[]>([]);
   const [groupAvoid, setGroupAvoid] = useState('');
   const [memberMenuId, setMemberMenuId] = useState<string | null>(null);
 
@@ -68,7 +70,9 @@ export function GroupDetailScreen({
     try {
       const res = await apiRequest<GroupDetailResponse>(`/groups/${groupId}`);
       setDetail(res);
-      const myWish = await apiRequest<{ items: Array<WishlistItem & { shared: number }>; avoidNote: string }>(`/groups/${groupId}/my-wishlist`);
+      const myWish = await apiRequest<{ items: GroupWishlistItem[]; avoidNote: string }>(
+        `/groups/${groupId}/my-wishlist`,
+      );
       setMyWishlist(myWish.items);
       setGroupAvoid(myWish.avoidNote);
 
@@ -140,23 +144,36 @@ export function GroupDetailScreen({
   const { group, members, exclusions, progress } = detail;
   const isOrganizer = group.myRole === 'organizer';
 
-  async function toggleWish(item: WishlistItem & { shared: number }) {
+  async function toggleWish(item: GroupWishlistItem) {
     setActionBusy(true);
     setError('');
     try {
-      await apiRequest(`/groups/${groupId}/my-wishlist/${item.id}`, { method: item.shared ? 'DELETE' : 'PUT' });
-      setMyWishlist((prev) => prev.map((wish) => wish.id === item.id ? { ...wish, shared: item.shared ? 0 : 1 } : wish));
-    } catch (err) { setError((err as Error).message); }
-    finally { setActionBusy(false); }
+      await apiRequest(`/groups/${groupId}/my-wishlist/${item.id}`, {
+        method: item.shared ? 'DELETE' : 'PUT',
+      });
+      setMyWishlist((previous) => previous.map((wish) => (
+        wish.id === item.id ? { ...wish, shared: item.shared ? 0 : 1 } : wish
+      )));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   async function saveGroupAvoid() {
     setActionBusy(true);
     setError('');
     try {
-      await apiRequest(`/groups/${groupId}/my-avoid`, { method: 'PUT', body: JSON.stringify({ avoidNote: groupAvoid }) });
-    } catch (err) { setError((err as Error).message); }
-    finally { setActionBusy(false); }
+      await apiRequest(`/groups/${groupId}/my-avoid`, {
+        method: 'PUT',
+        body: JSON.stringify({ avoidNote: groupAvoid }),
+      });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   async function removeMember(userId: string, name: string) {
@@ -167,8 +184,11 @@ export function GroupDetailScreen({
     try {
       await apiRequest(`/groups/${groupId}/members/${userId}`, { method: 'DELETE' });
       await loadAll();
-    } catch (err) { setError((err as Error).message); }
-    finally { setActionBusy(false); }
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   function handleCopyCode() {
@@ -418,19 +438,38 @@ export function GroupDetailScreen({
       <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <strong style={{ fontSize: 16 }}>{t('myGroupWishlist')}</strong>
         <p style={{ margin: 0, fontSize: 13, color: 'var(--hint_color)' }}>{t('privateWishlistHint')}</p>
-        {myWishlist.length === 0 && <p style={{ margin: 0, fontSize: 13 }}>{t('addPersonalWishesFirst')}</p>}
+        {myWishlist.length === 0 && (
+          <p style={{ margin: 0, fontSize: 13 }}>{t('addPersonalWishesFirst')}</p>
+        )}
         {myWishlist.map((item) => (
           <label key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
-            <input type="checkbox" checked={!!item.shared} disabled={actionBusy}
-              onChange={() => void toggleWish(item)} />
+            <input
+              type="checkbox"
+              checked={!!item.shared}
+              disabled={actionBusy}
+              onChange={() => void toggleWish(item)}
+            />
             <span>{item.title}</span>
           </label>
         ))}
-        <label className="tg-input-label danger" htmlFor="group-avoid">{t('groupAvoidLabel')}</label>
-        <textarea id="group-avoid" className="tg-textarea-field danger" value={groupAvoid}
-          maxLength={1000} onChange={(e) => setGroupAvoid(e.target.value)} />
-        <button type="button" className="tg-button-ios secondary" disabled={actionBusy}
-          onClick={() => void saveGroupAvoid()}>{t('save')}</button>
+        <label className="tg-input-label danger" htmlFor="group-avoid">
+          {t('groupAvoidLabel')}
+        </label>
+        <textarea
+          id="group-avoid"
+          className="tg-textarea-field danger"
+          value={groupAvoid}
+          maxLength={1000}
+          onChange={(e) => setGroupAvoid(e.target.value)}
+        />
+        <button
+          type="button"
+          className="tg-button-ios secondary"
+          disabled={actionBusy}
+          onClick={() => void saveGroupAvoid()}
+        >
+          {t('save')}
+        </button>
       </div>
 
       {/* POST-DRAW: My Recipient Card */}
@@ -906,15 +945,25 @@ export function GroupDetailScreen({
               {m.role === 'organizer' && <span className="tg-chip open">Организатор</span>}
               {isOrganizer && group.status === 'open' && m.id !== currentUserId && (
                 <div style={{ position: 'relative' }}>
-                  <button type="button" className="tg-icon-btn" aria-label={t('participantActions')}
+                  <button
+                    type="button"
+                    className="tg-icon-btn"
+                    aria-label={t('participantActions')}
                     aria-expanded={memberMenuId === m.id}
-                    onClick={() => setMemberMenuId(memberMenuId === m.id ? null : m.id)}>
+                    onClick={() => setMemberMenuId(memberMenuId === m.id ? null : m.id)}
+                  >
                     <MoreVertical size={20} />
                   </button>
                   {memberMenuId === m.id && (
-                    <button type="button" className="tg-pill-btn danger" disabled={actionBusy}
+                    <button
+                      type="button"
+                      className="tg-pill-btn danger"
+                      disabled={actionBusy}
                       style={{ position: 'absolute', right: 0, top: '100%', zIndex: 2, whiteSpace: 'nowrap' }}
-                      onClick={() => void removeMember(m.id, m.name)}>{t('removeParticipant')}</button>
+                      onClick={() => void removeMember(m.id, m.name)}
+                    >
+                      {t('removeParticipant')}
+                    </button>
                   )}
                 </div>
               )}
