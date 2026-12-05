@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Readable } from 'node:stream';
 import { EventEmitter } from 'node:events';
 import type { Express } from 'express';
@@ -67,7 +70,7 @@ async function invokeApp(
         chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
       }
       this.headersSent = true;
-      this.emit('finish');
+      res.emit('finish');
       return this;
     },
   });
@@ -90,7 +93,7 @@ async function invokeApp(
   return { status: res.statusCode, json };
 }
 
-function createTestHarness() {
+function createTestHarness(allowDevAuth = true) {
   const db = createDatabase(':memory:');
   const notifications: Array<{ userId: string; type: string; title: string; body: string }> = [];
   const notifier: NotificationService = {
@@ -114,10 +117,10 @@ function createTestHarness() {
 
   const app = createApp(db, notifier, {
     jwtSecret: 'test-jwt-secret',
-    allowDevAuth: true,
+    allowDevAuth,
   });
 
-  return { app, notifications };
+  return { app, db, notifications };
 }
 
 test('verifies Telegram initData HMAC-SHA256 signature accurately', () => {
@@ -141,7 +144,7 @@ test('verifies Telegram initData HMAC-SHA256 signature accurately', () => {
 });
 
 test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, statuses, reveal, account delete', async () => {
-  const { app, notifications } = createTestHarness();
+  const { app, db, notifications } = createTestHarness();
 
   // 1. Register 4 users via Telegram auth
   const users: Array<{ id: string; token: string; name: string }> = [];
@@ -338,6 +341,16 @@ test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, stat
   });
 
   // 9. Organizer unlocks reveal -> pairs & thank you work
+  const prematureReveal = await invokeApp(app, `/api/groups/${group.id}/reveal`, {
+    method: 'POST', token: org.token,
+  });
+  assert.equal(prematureReveal.status, 403);
+  const nonOrganizerReveal = await invokeApp(app, `/api/groups/${group.id}/reveal`, {
+    method: 'POST', token: bob.token,
+  });
+  assert.equal(nonOrganizerReveal.status, 403);
+  db.prepare('UPDATE groups SET gift_date = ? WHERE id = ?')
+    .run(new Date(Date.now() - 1000).toISOString(), group.id);
   const revUnlock = await invokeApp(app, `/api/groups/${group.id}/reveal`, {
     method: 'POST',
     token: org.token,
@@ -418,4 +431,162 @@ test('demo seed creates 4 accounts and Astana IT University group (AITU26) idemp
   });
   assert.equal(customGroup.status, 201);
   assert.equal((customGroup.json.group as { coverUrl: string }).coverUrl, customCover);
+});
+
+test('development Telegram identity is rejected when development auth is disabled', async () => {
+  const { app } = createTestHarness(false);
+  const result = await invokeApp(app, '/api/auth/telegram', {
+    method: 'POST',
+    body: JSON.stringify({ devUser: { telegramId: '123', name: 'Unverified' } }),
+  });
+  assert.equal(result.status, 401);
+});
+
+test('existing SQLite data survives schema migration and database reopen', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'santa-db-'));
+  const file = path.join(dir, 'santa.db');
+  try {
+    let db = createDatabase(file);
+    db.exec('DROP TABLE group_avoid_notes; DROP TABLE group_wishlist_items;');
+    const now = new Date().toISOString();
+    for (const id of ['organizer', 'recipient']) {
+      db.prepare('INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)').run(id, id, now);
+    }
+    db.prepare(`INSERT INTO groups (id, name, draw_date, gift_date, invite_code, organizer_id, created_at)
+      VALUES ('group', 'Kept group', ?, ?, 'KEEP26', 'organizer', ?)`).run(now, now, now);
+    for (const id of ['organizer', 'recipient']) {
+      db.prepare('INSERT INTO group_members (group_id, user_id, joined_at) VALUES (?, ?, ?)').run('group', id, now);
+    }
+    db.prepare(`INSERT INTO wishlist_items (id, user_id, title, created_at)
+      VALUES ('wish', 'recipient', 'Kept wish', ?)`).run(now);
+    db.prepare(`INSERT INTO assignments (id, group_id, giver_id, receiver_id, bought_at, received_at, created_at)
+      VALUES ('assignment', 'group', 'organizer', 'recipient', ?, ?, ?)`).run(now, now, now);
+    db.prepare(`INSERT INTO anonymous_messages (id, assignment_id, group_id, sender_id, text, created_at)
+      VALUES ('message', 'assignment', 'group', 'organizer', 'Kept message', ?)`).run(now);
+    db.close();
+
+    db = createDatabase(file);
+    for (const table of ['users', 'groups', 'group_members', 'wishlist_items', 'assignments', 'anonymous_messages']) {
+      const row = db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as { count: number };
+      assert.equal(row.count, table === 'users' || table === 'group_members' ? 2 : 1, table);
+    }
+    assert.equal((db.prepare('SELECT bought_at, received_at FROM assignments').get() as { bought_at: string; received_at: string }).bought_at, now);
+    assert.equal((db.prepare('SELECT bought_at, received_at FROM assignments').get() as { bought_at: string; received_at: string }).received_at, now);
+    assert.equal((db.prepare('SELECT COUNT(*) AS count FROM group_wishlist_items').get() as { count: number }).count, 0);
+    db.prepare('INSERT INTO group_wishlist_items (group_id, item_id, user_id) VALUES (?, ?, ?)')
+      .run('group', 'wish', 'recipient');
+    db.prepare('INSERT INTO group_avoid_notes (group_id, user_id, avoid_note) VALUES (?, ?, ?)')
+      .run('group', 'recipient', 'No sweets');
+    db.close();
+
+    db = createDatabase(file);
+    assert.equal((db.prepare('SELECT COUNT(*) AS count FROM group_wishlist_items').get() as { count: number }).count, 1);
+    assert.equal((db.prepare('SELECT avoid_note FROM group_avoid_notes').get() as { avoid_note: string }).avoid_note, 'No sweets');
+    assert.equal((db.prepare('PRAGMA foreign_key_check').all()).length, 0);
+    db.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('group sharing is private, group scoped, and member removal cleans only that membership', async () => {
+  const { app, db } = createTestHarness();
+  const people: Array<{ id: string; token: string }> = [];
+  for (const name of ['Organizer', 'Recipient', 'Other', 'Fourth']) {
+    const result = await invokeApp(app, '/api/auth/telegram', {
+      method: 'POST', body: JSON.stringify({ devUser: { telegramId: `privacy-${name}`, name } }),
+    });
+    people.push({ id: (result.json.user as { id: string }).id, token: result.json.token as string });
+  }
+  const [organizer, recipient, other, fourth] = people;
+  const createGroup = async (name: string) => {
+    const result = await invokeApp(app, '/api/groups', {
+      method: 'POST', token: organizer.token,
+      body: JSON.stringify({ name, budget: 5000, currency: '₸', drawDate: '2026-12-23T12:00:00.000Z', giftDate: '2026-12-31T18:00:00.000Z' }),
+    });
+    assert.equal(result.status, 201);
+    return result.json.group as { id: string; inviteCode: string };
+  };
+  const a = await createGroup('A');
+  const b = await createGroup('B');
+  for (const person of [recipient, other, fourth]) {
+    for (const group of [a, b]) {
+      assert.equal((await invokeApp(app, '/api/groups/join', {
+        method: 'POST', token: person.token, body: JSON.stringify({ inviteCode: group.inviteCode }),
+      })).status, 201);
+    }
+  }
+  const addWish = async (title: string) => {
+    const result = await invokeApp(app, '/api/wishlist', {
+      method: 'POST', token: recipient.token, body: JSON.stringify({ title }),
+    });
+    assert.equal(result.status, 201);
+    return (result.json.item as { id: string }).id;
+  };
+  const privateWish = await addWish('Private secret');
+  const sharedWish = await addWish('Shared gift');
+  const share = (groupId: string, itemId: string, token: string) => invokeApp(app, `/api/groups/${groupId}/my-wishlist/${itemId}`, { method: 'PUT', token });
+  assert.equal((await share(a.id, privateWish, other.token)).status, 404);
+  assert.equal((await share(a.id, sharedWish, recipient.token)).status, 200);
+  assert.equal((await share(b.id, sharedWish, recipient.token)).status, 200);
+  const mine = await invokeApp(app, '/api/wishlist', { token: recipient.token });
+  assert.equal((mine.json.items as Array<{ id: string; groups: unknown[] }>).find((item) => item.id === sharedWish)?.groups.length, 2);
+  const otherWishlist = await invokeApp(app, `/api/groups/${a.id}/my-wishlist`, { token: other.token });
+  assert.deepEqual(otherWishlist.json.items, []);
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/my-avoid`, {
+    method: 'PUT', token: recipient.token, body: JSON.stringify({ avoidNote: 'No sweets' }),
+  })).status, 200);
+  assert.equal((await invokeApp(app, `/api/groups/${b.id}/my-avoid`, {
+    method: 'PUT', token: recipient.token, body: JSON.stringify({ avoidNote: 'No books' }),
+  })).status, 200);
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/my-wishlist`, { token: recipient.token })).json.avoidNote, 'No sweets');
+  assert.equal((await invokeApp(app, `/api/groups/${b.id}/my-wishlist`, { token: recipient.token })).json.avoidNote, 'No books');
+
+  const otherWish = await invokeApp(app, '/api/wishlist', {
+    method: 'POST', token: other.token, body: JSON.stringify({ title: 'Other gift' }),
+  });
+  const otherWishId = (otherWish.json.item as { id: string }).id;
+  assert.equal((await share(a.id, otherWishId, other.token)).status, 200);
+  assert.equal((await share(b.id, otherWishId, other.token)).status, 200);
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/my-avoid`, {
+    method: 'PUT', token: other.token, body: JSON.stringify({ avoidNote: 'Other note' }),
+  })).status, 200);
+
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/members/${recipient.id}`, { method: 'DELETE', token: other.token })).status, 403);
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/members/${organizer.id}`, { method: 'DELETE', token: organizer.token })).status, 403);
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/members/${other.id}`, { method: 'DELETE', token: organizer.token })).status, 200);
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}`, { token: other.token })).status, 403);
+  assert.equal((await invokeApp(app, `/api/groups/${b.id}`, { token: other.token })).status, 200);
+  assert.equal(db.prepare('SELECT 1 FROM group_wishlist_items WHERE group_id = ? AND user_id = ?').get(a.id, other.id), undefined);
+  assert.equal(db.prepare('SELECT 1 FROM group_avoid_notes WHERE group_id = ? AND user_id = ?').get(a.id, other.id), undefined);
+  assert.equal((await invokeApp(app, `/api/groups/${b.id}/my-wishlist`, { token: other.token })).json.avoidNote, '');
+  const otherPersonal = await invokeApp(app, '/api/wishlist', { token: other.token });
+  assert.equal((otherPersonal.json.items as Array<{ id: string; groups: unknown[] }>)[0].id, otherWishId);
+  assert.equal((otherPersonal.json.items as Array<{ id: string; groups: unknown[] }>)[0].groups.length, 1);
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/draw`, { method: 'POST', token: organizer.token })).status, 200);
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/members/${recipient.id}`, { method: 'DELETE', token: organizer.token })).status, 409);
+  for (const person of [organizer, recipient, fourth]) {
+    const result = await invokeApp(app, `/api/groups/${a.id}/my-assignment`, { token: person.token });
+    const target = (result.json.assignment as { recipient: { id: string; wishlist: Array<{ title: string }>; avoidNote: string } }).recipient;
+    if (target.id === recipient.id) {
+      assert.deepEqual(target.wishlist.map((item) => item.title), ['Shared gift']);
+      assert.equal(target.avoidNote, 'No sweets');
+    }
+  }
+  assert.equal((await invokeApp(app, `/api/groups/${b.id}/draw`, { method: 'POST', token: organizer.token })).status, 200);
+  for (const person of [organizer, other, fourth]) {
+    const result = await invokeApp(app, `/api/groups/${b.id}/my-assignment`, { token: person.token });
+    const target = (result.json.assignment as { recipient: { id: string; wishlist: Array<{ title: string }>; avoidNote: string } }).recipient;
+    if (target.id === recipient.id) {
+      assert.deepEqual(target.wishlist.map((item) => item.title), ['Shared gift']);
+      assert.equal(target.avoidNote, 'No books');
+    }
+  }
+  assert.equal((await invokeApp(app, `/api/groups/${a.id}/my-wishlist/${sharedWish}`, { method: 'DELETE', token: recipient.token })).status, 200);
+  const afterUnshare = await invokeApp(app, '/api/wishlist', { token: recipient.token });
+  assert.equal((afterUnshare.json.items as Array<{ id: string; groups: unknown[] }>).find((item) => item.id === sharedWish)?.groups.length, 1);
+  assert.equal((await invokeApp(app, `/api/wishlist/${sharedWish}`, { method: 'DELETE', token: recipient.token })).status, 200);
+  const afterDelete = await invokeApp(app, `/api/groups/${b.id}/my-wishlist`, { token: recipient.token });
+  assert.equal((afterDelete.json.items as Array<{ id: string }>).some((item) => item.id === sharedWish), false);
+  assert.equal(db.prepare('SELECT 1 FROM group_wishlist_items WHERE item_id = ?').get(sharedWish), undefined);
 });

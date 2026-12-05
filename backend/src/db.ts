@@ -125,5 +125,25 @@ export function createDatabase(dbPath: string): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at);
   `);
 
+  // Additive migration: existing personal items stay private until explicitly shared.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS group_wishlist_items (
+      group_id TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      PRIMARY KEY (group_id, item_id),
+      FOREIGN KEY (group_id, user_id) REFERENCES group_members(group_id, user_id) ON DELETE CASCADE,
+      FOREIGN KEY (item_id) REFERENCES wishlist_items(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_group_wishlist_user ON group_wishlist_items(user_id);
+    CREATE TABLE IF NOT EXISTS group_avoid_notes (
+      group_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      avoid_note TEXT NOT NULL DEFAULT '',
+      PRIMARY KEY (group_id, user_id),
+      FOREIGN KEY (group_id, user_id) REFERENCES group_members(group_id, user_id) ON DELETE CASCADE
+    );
+  `);
+
   return db;
 }

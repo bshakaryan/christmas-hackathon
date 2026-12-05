@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Minus, Plus } from 'lucide-react';
+import { ExternalLink, Minus, Plus, Trash2 } from 'lucide-react';
 import { AppHeader, DraggableBottomSheet, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -11,7 +11,7 @@ interface SwipeableWishCardProps {
   isOpen: boolean;
   onSwipeOpen: (id: string | null) => void;
   onEdit: (item: WishlistItem) => void;
-  onDelete: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<boolean>;
 }
 
 const REVEAL_WIDTH = 88;
@@ -44,12 +44,14 @@ function SwipeableWishCard({
   async function commitDelete() {
     if (deleting) return;
     triggerHaptic('medium');
-    setDeleting(true);
-    const width = cardRef.current?.offsetWidth || 360;
-    setOffsetX(-width);
-    setTimeout(() => {
-      void onDelete(item.id);
-    }, 200);
+    const deleted = await onDelete(item.id);
+    if (deleted) {
+      setDeleting(true);
+      setOffsetX(-(cardRef.current?.offsetWidth || 360));
+    } else {
+      setOffsetX(0);
+      onSwipeOpen(null);
+    }
   }
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -153,22 +155,34 @@ function SwipeableWishCard({
           >
             {item.title}
           </h3>
-          <button
-            type="button"
-            className="tg-icon-btn"
-            aria-label="Edit"
-            onClick={() => {
-              triggerHaptic('light');
-              onEdit(item);
-            }}
-          >
-            <img
-              src="/assets/figma/edit_24.svg"
-              alt="Edit"
-              style={{ width: 24, height: 24, display: 'block' }}
-            />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <button type="button" className="tg-icon-btn" aria-label={t('delete')}
+              onClick={() => void commitDelete()}>
+              <Trash2 size={20} color="var(--festive-red)" />
+            </button>
+            <button
+              type="button"
+              className="tg-icon-btn"
+              aria-label="Edit"
+              onClick={() => {
+                triggerHaptic('light');
+                onEdit(item);
+              }}
+            >
+              <img
+                src="/assets/figma/edit_24.svg"
+                alt="Edit"
+                style={{ width: 24, height: 24, display: 'block' }}
+              />
+            </button>
+          </div>
         </div>
+
+        {!!item.groups?.length && (
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--hint_color)' }}>
+            {t('sharedWithGroups')}: {item.groups.map((group) => group.name).join(', ')}
+          </p>
+        )}
 
         {item.sizeNote && (
           <p
@@ -328,7 +342,7 @@ export function WishlistScreen() {
           method: 'PATCH',
           body: JSON.stringify({ title, sizeNote, comment, link }),
         });
-        setItems((prev) => prev.map((it) => (it.id === editing.id ? res.item : it)));
+        setItems((prev) => prev.map((it) => (it.id === editing.id ? { ...res.item, groups: it.groups } : it)));
       } else {
         const res = await apiRequest<{ item: WishlistItem }>('/wishlist', {
           method: 'POST',
@@ -345,14 +359,20 @@ export function WishlistScreen() {
     }
   }
 
-  async function handleDelete(itemId: string) {
+  async function handleDelete(itemId: string): Promise<boolean> {
+    const item = items.find((it) => it.id === itemId);
+    if (!window.confirm(item?.groups?.length
+      ? `${t('deleteSharedWarning')} ${item.groups.map((group) => group.name).join(', ')}`
+      : t('deleteWishConfirm'))) return false;
     triggerHaptic('light');
     try {
       await apiRequest(`/wishlist/${itemId}`, { method: 'DELETE' });
       setItems((prev) => prev.filter((it) => it.id !== itemId));
       if (openSwipeId === itemId) setOpenSwipeId(null);
+      return true;
     } catch (err) {
       setError((err as Error).message);
+      return false;
     }
   }
 

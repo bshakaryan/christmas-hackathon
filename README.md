@@ -27,6 +27,16 @@
 - **Frontend**: React 19, TypeScript, Vite, Telegram WebApp API, Lucide Icons
 - **Backend**: Node.js, Express 5, TypeScript, SQLite (`node:sqlite`), `grammy`, `jsonwebtoken`, `zod`
 
+## Production database
+
+The original Render free service wrote SQLite to `backend/data/secret-santa.db` on an ephemeral filesystem. Render removes that file on restart or deploy. The Blueprint now uses a paid web service with a 1 GB persistent disk at `/var/data` and sets `DB_PATH=/var/data/secret-santa.db`. Production startup requires an absolute `DB_PATH` and `JWT_SECRET`. Demo data is seeded only outside production. Schema changes use `CREATE TABLE IF NOT EXISTS`; existing rows are never reset.
+
+**Before applying the Blueprint to an existing service:** copy the current SQLite database from the *running* service, if it is accessible. Render Free has no Shell/SSH, and changing the plan triggers a deploy that can discard its temporary database. Do not make that change until a backup or recovery path is confirmed. Use SQLite's `VACUUM INTO` or an equivalent consistent backup, and keep it outside the repository. Check `PRAGMA integrity_check` and row counts for `users`, `groups`, `group_members`, `wishlist_items`, `assignments`, `anonymous_messages`, and gift status columns (`bought_at`, `received_at`). Pause writes during the cutover. Restore the backup to `/var/data/secret-santa.db` before accepting traffic, then check the counts and `PRAGMA foreign_key_check`. A database already lost in an earlier free-tier deploy cannot be recovered from this repository. SQLite's `*.db`, `*.db-wal`, and `*.db-shm` files and credentials are ignored by Git. See [MVP checkpoint and Render steps](docs/mvp-checkpoint.md).
+
+After deployment, create a test group with a wish and message, perform a draw and mark a gift status, restart or redeploy the service, and verify the same records and statuses. This live check requires access to the Render service and has not been run locally. Maintain separate off-service backups: a persistent disk protects against redeploys, but it is not a substitute for backups.
+
+At current listed prices, the Render starter service is about **$7/month** plus **$0.25/month** for 1 GB of disk. [Render pricing](https://render.com/pricing) and [disk limitations](https://render.com/docs/disks) should be checked before purchase. The disk permits one service instance and causes a short interruption during deploys. An external PostgreSQL database is an alternative: [Neon Free](https://neon.com/pricing) currently offers 1 GB per project with compute limits, while [Supabase Free](https://supabase.com/pricing) offers 500 MB and pauses after inactivity; Supabase Pro starts at $25/month. PostgreSQL would require replacing `node:sqlite` queries, transactions and migrations with a PostgreSQL driver, translating the schema, and validating a full data export/import and rollback. For this MVP, the Render disk is the smaller and safer change. Do not switch engines until the existing database is backed up and a tested migration plan is ready.
+
 ## Быстрый старт
 
 1. Скопируйте переменные окружения:

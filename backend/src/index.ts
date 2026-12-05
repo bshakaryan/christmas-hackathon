@@ -15,17 +15,27 @@ const WEBAPP_URL =
 
 const backendRoot = path.resolve(import.meta.dirname, '..');
 const rawDbPath = process.env.DB_PATH || './data/secret-santa.db';
+if (process.env.NODE_ENV === 'production') {
+  if (!process.env.DB_PATH || !path.isAbsolute(process.env.DB_PATH)) {
+    throw new Error('Production requires an absolute DB_PATH on persistent storage');
+  }
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'dev-secret-change-in-production') {
+    throw new Error('Production requires JWT_SECRET');
+  }
+}
 const DB_PATH =
   rawDbPath === ':memory:' || path.isAbsolute(rawDbPath)
     ? rawDbPath
     : path.resolve(backendRoot, rawDbPath);
 
-const ALLOW_DEV_AUTH = process.env.ALLOW_DEV_AUTH !== 'false';
+const ALLOW_DEV_AUTH = process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_AUTH !== 'false';
 
 const db = createDatabase(DB_PATH);
-const seedInfo = ensureDemoSeed(db);
-if (seedInfo.seeded) {
-  console.log('🎄 Seeded demo group "Astana IT University" (code: AITU26) with 4 accounts');
+if (process.env.NODE_ENV !== 'production' && process.env.SEED_DEMO !== 'false') {
+  const seedInfo = ensureDemoSeed(db);
+  if (seedInfo.seeded) {
+    console.log('🎄 Seeded demo group "Astana IT University" (code: AITU26) with 4 accounts');
+  }
 }
 const notifier = createNotificationService(db, BOT_TOKEN, WEBAPP_URL);
 const app = createApp(db, notifier, {

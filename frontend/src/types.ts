@@ -18,6 +18,7 @@ export interface WishlistItem {
   link: string;
   sizeNote: string;
   createdAt?: string;
+  groups?: Array<{ id: string; name: string }>;
 }
 
 export interface GroupSummary {
