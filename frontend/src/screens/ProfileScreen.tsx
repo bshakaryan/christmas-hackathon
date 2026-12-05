@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, LogOut, Snowflake } from 'lucide-react';
+import { ImageCropSheet } from '../components/ImageCropSheet';
 import {
   AppHeader,
   DraggableBottomSheet,
   OutlinedInput,
-  resizeImageToDataUrl,
 } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { LANGUAGE_OPTIONS, useI18n, type Language } from '../lib/i18n';
@@ -31,6 +31,7 @@ export function ProfileScreen({
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
   const [error, setError] = useState('');
@@ -49,12 +50,18 @@ export function ProfileScreen({
     }
   }, [langMenuOpen]);
 
-  async function handleAvatarPick(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleAvatarPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    setError('');
+    setPendingAvatarFile(file);
+  }
+
+  async function handleAvatarCropConfirm(dataUrl: string) {
+    setPendingAvatarFile(null);
+    setAvatarUrl(dataUrl);
     try {
-      const dataUrl = await resizeImageToDataUrl(file, 360);
-      setAvatarUrl(dataUrl);
       const res = await apiRequest<{ user: User }>('/auth/me', {
         method: 'PATCH',
         body: JSON.stringify({ avatarUrl: dataUrl }),
@@ -305,6 +312,16 @@ export function ProfileScreen({
       </div>
 
       {/* Slide-up Profile Delete Bottom Sheet Modal */}
+      <ImageCropSheet
+        file={pendingAvatarFile}
+        title={t('cropAvatarTitle')}
+        aspect={1}
+        shape="circle"
+        outputWidth={400}
+        onCancel={() => setPendingAvatarFile(null)}
+        onConfirm={handleAvatarCropConfirm}
+      />
+
       <DraggableBottomSheet
         open={deleteModalOpen}
         onClose={() => {

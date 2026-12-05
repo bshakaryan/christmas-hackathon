@@ -399,7 +399,7 @@ export function createApp(
 
   const createGroupSchema = z.object({
     name: z.string().trim().min(1).max(100),
-    coverUrl: z.string().max(500).optional(),
+    coverUrl: z.string().max(2_000_000).optional(),
     budget: z.number().int().min(0).max(10_000_000),
     currency: z.string().min(1).max(8).optional(),
     drawDate: z.string().min(4),

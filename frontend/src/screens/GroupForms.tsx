@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Camera, ImagePlus, Sparkles } from 'lucide-react';
+import { ImageCropSheet } from '../components/ImageCropSheet';
 import { AppHeader, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -259,7 +260,6 @@ interface CreateGroupScreenProps {
 }
 
 const COVER_PRESETS = [
-  { label: 'Classic', url: '/assets/figma/card_cover.png' },
   {
     label: 'Winter Pine',
     url:
@@ -286,9 +286,19 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
   const [drawDate, setDrawDate] = useState('2026-12-23');
   const [giftDate, setGiftDate] = useState('2026-12-31');
   const [coverUrl, setCoverUrl] = useState(COVER_PRESETS[0].url);
+  const [customCoverUrl, setCustomCoverUrl] = useState<string | null>(null);
+  const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null);
   const [autoDraw, setAutoDraw] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
+
+  function handleCoverFilePick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPendingCoverFile(file);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -346,8 +356,15 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
           <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 600, color: 'var(--link_color)' }}>
-                Обложка
+                {t('coverLabel')}
               </p>
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={handleCoverFilePick}
+              />
               <div style={{ display: 'flex', gap: 8 }}>
                 {COVER_PRESETS.map((preset) => (
                   <button
@@ -359,6 +376,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
                     }}
                     style={{
                       flex: 1,
+                      minWidth: 0,
                       height: 58,
                       borderRadius: 12,
                       overflow: 'hidden',
@@ -377,6 +395,84 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
                     />
                   </button>
                 ))}
+
+                <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      if (customCoverUrl && coverUrl !== customCoverUrl) {
+                        setCoverUrl(customCoverUrl);
+                      } else {
+                        coverInputRef.current?.click();
+                      }
+                    }}
+                    style={{
+                      width: '100%',
+                      height: 58,
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      padding: 0,
+                      cursor: 'pointer',
+                      background: customCoverUrl ? '#f3f4f6' : 'var(--custom-secondary_fill)',
+                      color: 'var(--link_color)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 3,
+                      border:
+                        customCoverUrl && coverUrl === customCoverUrl
+                          ? '2.5px solid var(--link_color)'
+                          : customCoverUrl
+                            ? '1.5px solid rgba(0,0,0,0.08)'
+                            : '1.5px dashed rgba(0, 122, 255, 0.45)',
+                    }}
+                  >
+                    {customCoverUrl ? (
+                      <img
+                        src={customCoverUrl}
+                        alt={t('uploadCover')}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    ) : (
+                      <>
+                        <ImagePlus size={18} />
+                        <span style={{ fontSize: 11, fontWeight: 600, lineHeight: '13px' }}>
+                          {t('uploadCover')}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                  {customCoverUrl && (
+                    <button
+                      type="button"
+                      aria-label={t('uploadCover')}
+                      onClick={() => {
+                        triggerHaptic('light');
+                        coverInputRef.current?.click();
+                      }}
+                      style={{
+                        position: 'absolute',
+                        right: 4,
+                        bottom: 4,
+                        width: 22,
+                        height: 22,
+                        border: 'none',
+                        padding: 0,
+                        borderRadius: '999px',
+                        background: 'rgba(0, 0, 0, 0.65)',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Camera size={12} />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -389,7 +485,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
               required
             />
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 10 }}>
+            <div className="tg-budget-grid">
               <OutlinedInput
                 label={t('budgetLabel')}
                 inputBg="#ffffff"
@@ -414,7 +510,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="tg-two-col-grid">
               <OutlinedInput
                 label={t('drawDateLabel')}
                 inputBg="#ffffff"
@@ -467,6 +563,20 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
           </button>
         </form>
       </div>
+
+      <ImageCropSheet
+        file={pendingCoverFile}
+        title={t('cropCoverTitle')}
+        aspect={2.2}
+        shape="rect"
+        outputWidth={990}
+        onCancel={() => setPendingCoverFile(null)}
+        onConfirm={(croppedUrl) => {
+          setCustomCoverUrl(croppedUrl);
+          setCoverUrl(croppedUrl);
+          setPendingCoverFile(null);
+        }}
+      />
     </>
   );
 }

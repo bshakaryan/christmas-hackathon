@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { AppHeader, OutlinedInput, resizeImageToDataUrl } from '../components/UiKit';
+import { ImageCropSheet } from '../components/ImageCropSheet';
+import { AppHeader, OutlinedInput } from '../components/UiKit';
 import { apiRequest, setStoredToken } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 import { getTelegramWebApp, triggerHaptic } from '../lib/telegram';
 import type { User } from '../types';
 
@@ -139,22 +141,20 @@ const PRESET_AVATARS = [
 ];
 
 export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps) {
+  const { t } = useI18n();
   const [name, setName] = useState(user.name === 'Santa Guest' ? '' : user.name);
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || '/assets/figma/dino_avatar.png');
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    try {
-      const dataUrl = await resizeImageToDataUrl(file, 360);
-      setAvatarUrl(dataUrl);
-      triggerHaptic('success');
-    } catch (err) {
-      setError((err as Error).message);
-    }
+    setError('');
+    setPendingAvatarFile(file);
   }
 
   async function handleContinue(e: React.FormEvent) {
@@ -304,6 +304,19 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
           {loading ? 'Saving...' : 'Sign In'}
         </button>
       </form>
+
+      <ImageCropSheet
+        file={pendingAvatarFile}
+        title={t('cropAvatarTitle')}
+        aspect={1}
+        shape="circle"
+        outputWidth={400}
+        onCancel={() => setPendingAvatarFile(null)}
+        onConfirm={(croppedUrl) => {
+          setAvatarUrl(croppedUrl);
+          setPendingAvatarFile(null);
+        }}
+      />
     </div>
   );
 }

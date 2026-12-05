@@ -401,4 +401,21 @@ test('demo seed creates 4 accounts and Astana IT University group (AITU26) idemp
     token: orgToken,
   });
   assert.equal(drawRes.status, 200);
+
+  // Supports cropped custom cover data URLs larger than 500 bytes
+  const customCover = `data:image/jpeg;base64,${'A'.repeat(2048)}`;
+  const customGroup = await invokeApp(app, '/api/groups', {
+    method: 'POST',
+    token: orgToken,
+    body: JSON.stringify({
+      name: 'Custom Cover Club',
+      budget: 3000,
+      currency: '₸',
+      drawDate: '2026-12-23T12:00:00.000Z',
+      giftDate: '2026-12-31T18:00:00.000Z',
+      coverUrl: customCover,
+    }),
+  });
+  assert.equal(customGroup.status, 201);
+  assert.equal((customGroup.json.group as { coverUrl: string }).coverUrl, customCover);
 });
