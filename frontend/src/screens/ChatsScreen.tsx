@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
+import { AppHeader } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { triggerHaptic } from '../lib/telegram';
 import type { ChatMessage, ChatThread } from '../types';
@@ -94,34 +95,25 @@ export function ChatsScreen({
   if (selectedThread) {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <div
-          style={{
-            padding: '10px 14px',
-            background: '#fff',
-            borderBottom: '0.5px solid rgba(0,0,0,0.08)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-          }}
-        >
-          <button
-            type="button"
-            className="tg-text-btn"
-            style={{ fontSize: 15 }}
-            onClick={() => {
-              onSelectThread(null);
-              void loadThreads();
-            }}
-          >
-            ← Чаты
-          </button>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>{peerTitle || 'Анонимный чат'}</div>
-            <div style={{ fontSize: 12, color: 'var(--hint_color)' }}>
-              {groupName} • {selectedThread.role === 'to-recipient' ? 'Вы анонимный Санта 🎅' : 'Имя Санты скрыто 🔒'}
-            </div>
-          </div>
-        </div>
+        <AppHeader
+          title={peerTitle || 'Анонимный чат'}
+          subtitle={`${groupName} • ${
+            selectedThread.role === 'to-recipient' ? 'Вы Санта 🎅' : 'Санта скрыт 🔒'
+          }`}
+          left={
+            <button
+              type="button"
+              className="tg-pill-btn"
+              onClick={() => {
+                triggerHaptic('light');
+                onSelectThread(null);
+                void loadThreads();
+              }}
+            >
+              Back
+            </button>
+          }
+        />
 
         <div
           style={{
@@ -223,11 +215,7 @@ export function ChatsScreen({
 
   return (
     <>
-      <div className="tg-subbar">
-        <div />
-        <h2 className="tg-subbar-title">Chats</h2>
-        <div />
-      </div>
+      <AppHeader title="Chats" />
 
       <div className="tg-content">
         {loadingThreads ? (

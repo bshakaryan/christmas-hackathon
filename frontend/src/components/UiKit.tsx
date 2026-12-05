@@ -1,85 +1,36 @@
 import React from 'react';
-import { Bell, ChevronLeft, Snowflake } from 'lucide-react';
-import { getTelegramWebApp, triggerHaptic } from '../lib/telegram';
+import { triggerHaptic } from '../lib/telegram';
 
 export type MainTab = 'groups' | 'wishlist' | 'chats' | 'profile';
 
 interface AppHeaderProps {
-  title?: string;
+  title: string;
   subtitle?: string;
-  leftLabel?: string;
-  onLeftClick?: () => void;
-  showBackArrow?: boolean;
-  unreadNotifications?: number;
-  onNotificationsClick?: () => void;
-  snowEnabled?: boolean;
-  onToggleSnow?: () => void;
+  left?: React.ReactNode;
+  right?: React.ReactNode;
 }
 
-export function AppHeader({
-  title = 'Secret Santa',
-  subtitle = 'bot',
-  leftLabel = 'Cancel',
-  onLeftClick,
-  showBackArrow = false,
-  unreadNotifications = 0,
-  onNotificationsClick,
-  snowEnabled,
-  onToggleSnow,
-}: AppHeaderProps) {
-  const handleLeft = () => {
-    triggerHaptic('light');
-    if (onLeftClick) {
-      onLeftClick();
-    } else {
-      getTelegramWebApp()?.close();
-    }
-  };
-
+export function AppHeader({ title, subtitle, left, right }: AppHeaderProps) {
   return (
     <header className="tg-header">
-      <div className="tg-header-left">
-        <button type="button" className="tg-text-btn" onClick={handleLeft}>
-          {showBackArrow && <ChevronLeft size={20} strokeWidth={2.3} style={{ marginLeft: -6 }} />}
-          <span>{leftLabel}</span>
-        </button>
+      <div className="tg-header-left">{left}</div>
+
+      <div className="tg-header-center" style={{ minWidth: 0 }}>
+        <h1
+          className="tg-header-title"
+          style={{
+            width: '100%',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {title}
+        </h1>
+        {subtitle && <p className="tg-header-subtitle">{subtitle}</p>}
       </div>
 
-      <div className="tg-header-center">
-        <h1 className="tg-header-title">{title}</h1>
-        <p className="tg-header-subtitle">{subtitle}</p>
-      </div>
-
-      <div className="tg-header-right">
-        {onToggleSnow && (
-          <button
-            type="button"
-            className="tg-icon-btn"
-            onClick={() => {
-              triggerHaptic('select');
-              onToggleSnow();
-            }}
-            title={snowEnabled ? 'Выключить снег' : 'Включить снег'}
-            style={{ opacity: snowEnabled ? 1 : 0.45 }}
-          >
-            <Snowflake size={20} />
-          </button>
-        )}
-        {onNotificationsClick && (
-          <button
-            type="button"
-            className="tg-icon-btn"
-            onClick={() => {
-              triggerHaptic('light');
-              onNotificationsClick();
-            }}
-            title="Уведомления"
-          >
-            <Bell size={20} />
-            {unreadNotifications > 0 && <span className="tg-badge-dot" />}
-          </button>
-        )}
-      </div>
+      <div className="tg-header-right">{right}</div>
     </header>
   );
 }

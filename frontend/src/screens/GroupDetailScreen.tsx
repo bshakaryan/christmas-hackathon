@@ -14,7 +14,7 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { OutlinedTextarea, formatRuDate, resizeImageToDataUrl } from '../components/UiKit';
+import { AppHeader, OutlinedTextarea, formatRuDate, resizeImageToDataUrl } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { getTelegramWebApp, triggerHaptic } from '../lib/telegram';
 import type {
@@ -299,8 +299,9 @@ export function GroupDetailScreen({
 
   return (
     <>
-      <div className="tg-subbar">
-        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+      <AppHeader
+        title={group.name}
+        left={
           <button
             type="button"
             className="tg-pill-btn"
@@ -311,17 +312,14 @@ export function GroupDetailScreen({
           >
             Back
           </button>
-        </div>
-        <h2 className="tg-subbar-title" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {group.name}
-        </h2>
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        }
+        right={
           <button type="button" className="tg-pill-btn ghost" onClick={handleShareInvite}>
             <Share2 size={15} />
             <span>Share</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="tg-content">
 

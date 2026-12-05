@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react';
-import { OutlinedInput, OutlinedTextarea } from '../components/UiKit';
+import { AppHeader, OutlinedInput, OutlinedTextarea } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { triggerHaptic } from '../lib/telegram';
 import type { WishlistItem } from '../types';
@@ -117,10 +117,9 @@ export function WishlistScreen() {
 
   return (
     <>
-      <div className="tg-subbar">
-        <div />
-        <h2 className="tg-subbar-title">Wishlist</h2>
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <AppHeader
+        title="Wishlist"
+        right={
           <button
             type="button"
             className="tg-pill-btn"
@@ -132,8 +131,8 @@ export function WishlistScreen() {
             <Plus size={16} />
             <span>Add</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="tg-content">
         {/* Avoid list card ("Что точно не дарить") */}

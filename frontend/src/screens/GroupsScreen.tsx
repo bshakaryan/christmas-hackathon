@@ -1,6 +1,6 @@
 import React from 'react';
 import { Calendar, Users } from 'lucide-react';
-import { formatRuDate } from '../components/UiKit';
+import { AppHeader, formatRuDate } from '../components/UiKit';
 import { triggerHaptic } from '../lib/telegram';
 import type { GroupSummary } from '../types';
 
@@ -27,8 +27,9 @@ export function GroupsScreen({
 }: GroupsScreenProps) {
   return (
     <>
-      <div className="tg-subbar">
-        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+      <AppHeader
+        title="Groups"
+        left={
           <button
             type="button"
             className="tg-pill-btn"
@@ -39,11 +40,8 @@ export function GroupsScreen({
           >
             Join
           </button>
-        </div>
-
-        <h2 className="tg-subbar-title">Groups</h2>
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        }
+        right={
           <button
             type="button"
             className="tg-pill-btn"
@@ -54,8 +52,8 @@ export function GroupsScreen({
           >
             Create
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="tg-content">
         {loading ? (

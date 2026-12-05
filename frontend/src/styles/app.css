@@ -76,14 +76,16 @@ body,
   position: relative;
   z-index: 20;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
-  padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+  padding: max(10px, env(safe-area-inset-top)) 13px 10px;
+  min-height: 58px;
   display: grid;
-  grid-template-columns: 84px 1fr 84px;
+  grid-template-columns: 92px 1fr 92px;
   align-items: center;
+  gap: 6px;
 }
 
 .tg-header-left {

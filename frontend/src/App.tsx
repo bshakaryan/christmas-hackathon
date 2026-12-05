@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppHeader, SnowOverlay, TabBar, type MainTab } from './components/UiKit';
+import { SnowOverlay, TabBar, type MainTab } from './components/UiKit';
 import { apiRequest, getStoredToken, setStoredToken } from './lib/api';
 import { getTelegramWebApp, initTelegramMiniApp } from './lib/telegram';
 import { ProfileSetupScreen, SignInScreen } from './screens/AuthScreens';
@@ -163,25 +163,10 @@ export default function App() {
     );
   }
 
-  const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
-
   return (
     <div className="tg-viewport">
       <div className="tg-app-shell grouped-bg">
         {snowEnabled && <SnowOverlay />}
-
-        <AppHeader
-          title="Secret Santa"
-          subtitle="bot"
-          leftLabel="Cancel"
-          unreadNotifications={unreadNotifCount}
-          onNotificationsClick={() => {
-            setSubView({ type: 'none' });
-            setActiveTab('profile');
-          }}
-          snowEnabled={snowEnabled}
-          onToggleSnow={() => setSnowEnabled((s) => !s)}
-        />
 
         {activeTab === 'groups' && subView.type === 'none' && (
           <GroupsScreen

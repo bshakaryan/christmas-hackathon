@@ -117,7 +117,7 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
 
   return (
     <div className="tg-app-shell">
-      <AppHeader title="Secret Santa" subtitle="bot" leftLabel="Cancel" />
+      <AppHeader title="Secret Santa" />
 
       {mode === 'welcome' ? (
         <div
@@ -375,7 +375,7 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
 
   return (
     <div className="tg-app-shell">
-      <AppHeader title="Secret Santa" subtitle="bot" leftLabel="Cancel" />
+      <AppHeader title="Profile Setup" />
 
       <form
         onSubmit={handleContinue}

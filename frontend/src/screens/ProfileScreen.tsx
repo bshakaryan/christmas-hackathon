@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Bell, LogOut, Snowflake, Trash2 } from 'lucide-react';
-import { OutlinedInput, resizeImageToDataUrl } from '../components/UiKit';
+import { AppHeader, OutlinedInput, resizeImageToDataUrl } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { triggerHaptic } from '../lib/telegram';
 import type { AppNotification, User } from '../types';
@@ -84,11 +84,23 @@ export function ProfileScreen({
 
   return (
     <>
-      <div className="tg-subbar">
-        <div />
-        <h2 className="tg-subbar-title">Profile</h2>
-        <div />
-      </div>
+      <AppHeader
+        title="Profile"
+        right={
+          <button
+            type="button"
+            className="tg-icon-btn"
+            onClick={() => {
+              triggerHaptic('select');
+              onToggleSnow();
+            }}
+            title={snowEnabled ? 'Выключить снег' : 'Включить снег'}
+            style={{ opacity: snowEnabled ? 1 : 0.45 }}
+          >
+            <Snowflake size={20} />
+          </button>
+        }
+      />
 
       <div className="tg-content">
         <form

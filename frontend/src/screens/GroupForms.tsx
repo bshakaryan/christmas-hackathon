@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import { OutlinedInput } from '../components/UiKit';
+import { AppHeader, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { triggerHaptic } from '../lib/telegram';
 import type { GroupSummary } from '../types';
@@ -151,8 +151,9 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
 
   return (
     <>
-      <div className="tg-subbar">
-        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+      <AppHeader
+        title="Join Group"
+        left={
           <button
             type="button"
             className="tg-pill-btn"
@@ -163,12 +164,8 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
           >
             Back
           </button>
-        </div>
-
-        <h2 className="tg-subbar-title">Join Group</h2>
-
-        <div />
-      </div>
+        }
+      />
 
       <div
         className="tg-content"
@@ -325,8 +322,9 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
 
   return (
     <>
-      <div className="tg-subbar">
-        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+      <AppHeader
+        title="Create Group"
+        left={
           <button
             type="button"
             className="tg-pill-btn"
@@ -337,10 +335,8 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
           >
             Back
           </button>
-        </div>
-        <h2 className="tg-subbar-title">Create Group</h2>
-        <div />
-      </div>
+        }
+      />
 
       <div className="tg-content">
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
