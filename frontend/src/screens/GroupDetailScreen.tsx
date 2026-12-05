@@ -9,7 +9,6 @@ import {
   MessageCircle,
   PartyPopper,
   Share2,
-  ShieldAlert,
   Shuffle,
   Trash2,
   UserPlus,
@@ -380,8 +379,8 @@ export function GroupDetailScreen({
       {/* POST-DRAW: My Recipient Card */}
       {assignment && (
         <div className="tg-card-ios gift-pop" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span className="tg-chip drawn">🎅 Кому вы дарите</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Кому вы дарите</h3>
             {assignment.boughtAt && <span className="tg-chip open">Подарок куплен ✓</span>}
           </div>
 
@@ -401,19 +400,19 @@ export function GroupDetailScreen({
 
           {assignment.recipient.avoidNote && (
             <div
-              style={{
-                background: '#fff7ed',
-                border: '1px solid #fed7aa',
-                borderRadius: 14,
-                padding: '10px 12px',
-                display: 'flex',
-                gap: 8,
-                alignItems: 'flex-start',
-              }}
+              className="tg-input-group"
+              style={{ '--input-bg': '#ffffff', marginTop: 4 } as React.CSSProperties}
             >
-              <ShieldAlert size={18} color="#ea580c" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div style={{ fontSize: 13, lineHeight: '18px', color: '#9a3412' }}>
-                <strong>Что точно не дарить:</strong> {assignment.recipient.avoidNote}
+              <span className="tg-input-label danger">Что точно не дарить</span>
+              <div
+                className="tg-textarea-field danger"
+                style={{
+                  minHeight: 'auto',
+                  resize: 'none',
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {assignment.recipient.avoidNote}
               </div>
             </div>
           )}
@@ -499,8 +498,8 @@ export function GroupDetailScreen({
       {/* POST-DRAW: My Secret Santa Status (strictly anonymous) */}
       {santaStatus && (
         <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span className="tg-chip open">🎁 Ваш Тайный Санта</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Ваш Тайный Санта</h3>
             <span style={{ fontSize: 13, fontWeight: 600, color: santaStatus.boughtAt ? 'var(--festive-green)' : 'var(--hint_color)' }}>
               {santaStatus.boughtAt ? 'Подарок куплен!' : 'Выбирает подарок'}
             </span>

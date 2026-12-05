@@ -17,6 +17,8 @@ export interface TelegramWebApp {
   expand(): void;
   requestFullscreen?(): void;
   disableVerticalSwipes?(): void;
+  setHeaderColor?(color: string): void;
+  setBackgroundColor?(color: string): void;
   close(): void;
   HapticFeedback?: {
     impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
@@ -49,6 +51,20 @@ export function initTelegramMiniApp(): { startParam: string | null } {
         tg.disableVerticalSwipes();
       } catch {
         // Ignore if unsupported by client version
+      }
+    }
+    if (typeof tg.setHeaderColor === 'function') {
+      try {
+        tg.setHeaderColor('#ffffff');
+      } catch {
+        // Ignore if unsupported
+      }
+    }
+    if (typeof tg.setBackgroundColor === 'function') {
+      try {
+        tg.setBackgroundColor('#f4f4f7');
+      } catch {
+        // Ignore if unsupported
       }
     }
     const isMobile =

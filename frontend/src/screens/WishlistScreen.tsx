@@ -407,31 +407,37 @@ export function WishlistScreen() {
         }
       />
 
-      <div className="tg-content">
+      <div className="tg-content" style={{ paddingLeft: 0, paddingRight: 0, paddingTop: 0, gap: 0 }}>
         {loading ? (
-          <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>
-            ...
+          <div style={{ padding: '12px 13px' }}>
+            <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>
+              ...
+            </div>
           </div>
         ) : items.length === 0 ? (
-          <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center' }}>
-            <p style={{ margin: '0 0 12px', color: 'var(--hint_color)', fontSize: 15 }}>
-              {t('emptyWishlist')}
-            </p>
-            <button type="button" className="tg-button-ios secondary" onClick={openNewForm}>
-              {t('addFirstWish')}
-            </button>
+          <div style={{ padding: '12px 13px' }}>
+            <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center' }}>
+              <p style={{ margin: '0 0 12px', color: 'var(--hint_color)', fontSize: 15 }}>
+                {t('emptyWishlist')}
+              </p>
+              <button type="button" className="tg-button-ios secondary" onClick={openNewForm}>
+                {t('addFirstWish')}
+              </button>
+            </div>
           </div>
         ) : (
-          items.map((item) => (
-            <SwipeableWishCard
-              key={item.id}
-              item={item}
-              isOpen={openSwipeId === item.id}
-              onSwipeOpen={setOpenSwipeId}
-              onEdit={openEditForm}
-              onDelete={handleDelete}
-            />
-          ))
+          <div style={{ background: '#ffffff' }}>
+            {items.map((item) => (
+              <SwipeableWishCard
+                key={item.id}
+                item={item}
+                isOpen={openSwipeId === item.id}
+                onSwipeOpen={setOpenSwipeId}
+                onEdit={openEditForm}
+                onDelete={handleDelete}
+              />
+            ))}
+          </div>
         )}
       </div>
 

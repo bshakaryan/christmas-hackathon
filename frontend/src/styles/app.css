@@ -1,14 +1,15 @@
 :root {
-  --bg_color: var(--tg-theme-bg-color, #ffffff);
-  --custom-tertiary_bg_color: var(--tg-theme-secondary-bg-color, #f4f4f7);
-  --custom-card_bg_color: var(--tg-theme-section-bg-color, #ffffff);
-  --text_color: var(--tg-theme-text-color, #000000);
-  --subtitle_text_color: var(--tg-theme-subtitle-text-color, #707579);
-  --hint_color: var(--tg-theme-hint-color, #707579);
+  color-scheme: light;
+  --bg_color: #ffffff;
+  --custom-tertiary_bg_color: #f4f4f7;
+  --custom-card_bg_color: #ffffff;
+  --text_color: #000000;
+  --subtitle_text_color: #707579;
+  --hint_color: #707579;
   --custom-secondary_hint_color: #a2acb0;
-  --button_color: var(--tg-theme-button-color, #007aff);
-  --button_text_color: var(--tg-theme-button-text-color, #ffffff);
-  --link_color: var(--tg-theme-link-color, #007aff);
+  --button_color: #007aff;
+  --button_text_color: #ffffff;
+  --link_color: #007aff;
   --custom-secondary_fill: rgba(67, 120, 255, 0.1);
   --custom-surface_primary: rgba(255, 255, 255, 0.94);
   --custom-divider: rgba(0, 0, 0, 0.12);
@@ -725,14 +726,19 @@ input[type='date'].tg-input-field::-webkit-date-and-time-value {
   color: #b91c1c;
 }
 
-/* Swipeable Wishlist Card matching Figma 21:3689 + 21:3823 */
+/* Swipeable Wishlist Card matching compact flush Chats rows */
 .tg-wish-swipe-wrap {
   position: relative;
-  border-radius: 15px;
+  border-radius: 0;
   overflow: hidden;
   background: #ff2929;
-  box-shadow: var(--card-shadow);
+  box-shadow: none;
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.1);
   transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.tg-wish-swipe-wrap:last-child {
+  border-bottom: none;
 }
 
 .tg-wish-swipe-wrap.deleting {
@@ -765,8 +771,8 @@ input[type='date'].tg-input-field::-webkit-date-and-time-value {
   position: relative;
   z-index: 2;
   background: #ffffff;
-  border-radius: 15px;
-  padding: 16px 20px;
+  border-radius: 0;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
