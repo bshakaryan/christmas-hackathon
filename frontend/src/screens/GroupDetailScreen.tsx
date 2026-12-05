@@ -142,7 +142,7 @@ export function GroupDetailScreen({
 
   function handleShareInvite() {
     triggerHaptic('light');
-    const inviteUrl = `${window.location.origin}/?join=${group.inviteCode}`;
+    const inviteUrl = `https://t.me/terricon_secret_santa_bot/tssb?startapp=join_${group.inviteCode}`;
     const text = `🎄 Приглашаю в «Тайный Санта» — группа «${group.name}»! Код входа: ${group.inviteCode}`;
     const shareLink = `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${encodeURIComponent(text)}`;
     const tg = getTelegramWebApp();
