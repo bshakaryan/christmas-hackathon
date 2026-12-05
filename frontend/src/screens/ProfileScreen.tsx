@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, Check, LogOut, Snowflake } from 'lucide-react';
+import { Check, LogOut, Snowflake } from 'lucide-react';
 import {
   AppHeader,
   DraggableBottomSheet,
@@ -9,25 +9,21 @@ import {
 import { apiRequest } from '../lib/api';
 import { LANGUAGE_OPTIONS, useI18n, type Language } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
-import type { AppNotification, User } from '../types';
+import type { User } from '../types';
 
 interface ProfileScreenProps {
   user: User;
-  notifications: AppNotification[];
   snowEnabled: boolean;
   onToggleSnow: () => void;
   onUserUpdated: (user: User) => void;
-  onReadAllNotifications: () => void;
   onSignOut: () => void;
 }
 
 export function ProfileScreen({
   user,
-  notifications,
   snowEnabled,
   onToggleSnow,
   onUserUpdated,
-  onReadAllNotifications,
   onSignOut,
 }: ProfileScreenProps) {
   const { lang, setLang, t } = useI18n();
@@ -294,58 +290,6 @@ export function ProfileScreen({
                 style={{ width: 20, height: 20, accentColor: 'var(--link_color)' }}
               />
             </label>
-          </div>
-
-          <div
-            style={{
-              background: 'var(--custom-tertiary_bg_color)',
-              borderRadius: 16,
-              padding: 16,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 15 }}>
-                <Bell size={17} color="var(--link_color)" />
-                {t('notifications')} ({notifications.length})
-              </span>
-              {notifications.some((n) => !n.isRead) && (
-                <button
-                  type="button"
-                  className="tg-text-btn"
-                  style={{ fontSize: 13 }}
-                  onClick={onReadAllNotifications}
-                >
-                  {t('readAll')}
-                </button>
-              )}
-            </div>
-
-            {notifications.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--hint_color)' }}>
-                {t('noNotifications')}
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {notifications.slice(0, 10).map((n) => (
-                  <div
-                    key={n.id}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: 12,
-                      background: n.isRead ? '#ffffff' : 'rgba(0, 122, 255, 0.08)',
-                    }}
-                  >
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{n.title}</div>
-                    <div style={{ fontSize: 13, color: 'var(--subtitle_text_color)', marginTop: 2 }}>
-                      {n.body}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
           <button

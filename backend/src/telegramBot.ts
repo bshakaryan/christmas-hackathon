@@ -83,7 +83,15 @@ export function createNotificationService(
 
         if (row?.telegram_id) {
           try {
-            await bot.api.sendMessage(row.telegram_id, `${title}\n${body}`);
+            const keyboard =
+              webAppUrl && webAppUrl.startsWith('https://')
+                ? new InlineKeyboard().webApp('🎅 Открыть Secret Santa', webAppUrl)
+                : undefined;
+            await bot.api.sendMessage(
+              row.telegram_id,
+              `${title}\n${body}`,
+              keyboard ? { reply_markup: keyboard } : undefined,
+            );
           } catch (err) {
             console.warn('[TelegramBot] Could not deliver DM:', (err as Error).message);
           }

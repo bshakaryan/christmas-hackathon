@@ -808,8 +808,8 @@ export function createApp(
         userId: assignment.receiver_id,
         groupId,
         type: 'system',
-        title: `🎁 Подарок уже в пути (${g.name})`,
-        body: 'Ваш Тайный Санта отметил, что подарок куплен!',
+        title: '🎁 Подарок уже куплен',
+        body: `Тайный Санта\nГруппа: ${g.name}\nСтатус: Ваш Тайный Санта отметил, что подарок куплен!`,
       });
     }
 
@@ -834,12 +834,15 @@ export function createApp(
 
     if (receivedAt) {
       const g = db.prepare('SELECT name FROM groups WHERE id = ?').get(groupId) as { name: string };
+      const receiver = db.prepare('SELECT name FROM users WHERE id = ?').get(req.userId!) as {
+        name: string;
+      };
       await notifier.notifyUser({
         userId: assignment.giver_id,
         groupId,
         type: 'system',
-        title: `🎉 Подарок получен (${g.name})`,
-        body: 'Ваш получатель отметил получение подарка!',
+        title: '🎉 Подарок получен',
+        body: `Получатель: ${receiver.name}\nГруппа: ${g.name}\nСтатус: Отметил, что подарок получен!`,
       });
     }
 
@@ -866,8 +869,8 @@ export function createApp(
         userId: m.user_id,
         groupId,
         type: 'reminder',
-        title: `⏰ Напоминание от организатора «${group.name}»`,
-        body: 'Приближается день вручения подарков! Не забудьте отметить статус.',
+        title: '⏰ Напоминание от организатора',
+        body: `Группа: ${group.name}\nСообщение: Приближается день вручения подарков! Не забудьте отметить статус.`,
       });
     }
     res.json({ ok: true, notifiedCount: members.length });
@@ -903,8 +906,8 @@ export function createApp(
         userId: m.user_id,
         groupId,
         type: 'reveal',
-        title: `✨ Время раскрыть карты в «${group.name}»!`,
-        body: 'Организатор открыл результаты жеребьёвки. Узнайте, кто был вашим Тайным Сантой!',
+        title: '✨ Пары раскрыты',
+        body: `Группа: ${group.name}\nСтатус: Организатор открыл результаты жеребьёвки. Узнайте, кто был вашим Тайным Сантой!`,
       });
     }
 
@@ -1064,8 +1067,9 @@ export function createApp(
     if (role === 'from-santa') {
       return db
         .prepare(
-          `SELECT a.id, a.giver_id, a.receiver_id, g.name as groupName
+          `SELECT a.id, a.giver_id, a.receiver_id, u.name as recipientName, g.name as groupName
            FROM assignments a
+           JOIN users u ON u.id = a.receiver_id
            JOIN groups g ON g.id = a.group_id
            WHERE a.group_id = ? AND a.receiver_id = ?`,
         )
@@ -1075,7 +1079,7 @@ export function createApp(
             giver_id: string;
             receiver_id: string;
             groupName: string;
-            recipientName?: string;
+            recipientName: string;
             recipientAvatar?: string;
           }
         | undefined;
@@ -1160,17 +1164,19 @@ export function createApp(
     ).run(id, assignment.id, groupId, req.userId!, parsed.data.text, now);
 
     const targetUserId = role === 'to-recipient' ? assignment.receiver_id : assignment.giver_id;
-    const notifTitle =
+    const preview = parsed.data.text.slice(0, 200);
+    const notifTitle = role === 'to-recipient' ? '🎅 Новое сообщение' : '💬 Новое сообщение';
+    const notifBody =
       role === 'to-recipient'
-        ? `🎅 Сообщение от Тайного Санты (${assignment.groupName})`
-        : `💬 Сообщение от получателя (${assignment.groupName})`;
+        ? `Тайный Санта\nГруппа: ${assignment.groupName}\nСообщение: ${preview}`
+        : `Получатель: ${assignment.recipientName}\nГруппа: ${assignment.groupName}\nСообщение: ${preview}`;
 
     await notifier.notifyUser({
       userId: targetUserId,
       groupId,
       type: 'message',
       title: notifTitle,
-      body: parsed.data.text.slice(0, 120),
+      body: notifBody,
     });
 
     res.status(201).json({

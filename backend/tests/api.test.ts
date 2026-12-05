@@ -141,7 +141,7 @@ test('verifies Telegram initData HMAC-SHA256 signature accurately', () => {
 });
 
 test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, statuses, reveal, account delete', async () => {
-  const { app } = createTestHarness();
+  const { app, notifications } = createTestHarness();
 
   // 1. Register 4 users via Telegram auth
   const users: Array<{ id: string; token: string; name: string }> = [];
@@ -271,6 +271,34 @@ test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, stat
   });
   assert.equal(msgRes.status, 201);
 
+  const santaToRecipientNotif = notifications.find(
+    (n) => n.userId === bob.id && n.type === 'message'
+  );
+  assert.ok(santaToRecipientNotif);
+  assert.equal(santaToRecipientNotif.title, '🎅 Новое сообщение');
+  assert.equal(
+    santaToRecipientNotif.body,
+    'Тайный Санта\nГруппа: Astana IT University\nСообщение: Привет! Какой размер футболки?'
+  );
+
+  // Bob replies to Santa -> Santa receives structured notification with recipient name
+  const replyRes = await invokeApp(app, `/api/groups/${group.id}/chat/from-santa`, {
+    method: 'POST',
+    token: bob.token,
+    body: JSON.stringify({ text: 'Размер M, спасибо!' }),
+  });
+  assert.equal(replyRes.status, 201);
+
+  const recipientToSantaNotif = notifications.find(
+    (n) => n.userId !== bob.id && n.type === 'message'
+  );
+  assert.ok(recipientToSantaNotif);
+  assert.equal(recipientToSantaNotif.title, '💬 Новое сообщение');
+  assert.equal(
+    recipientToSantaNotif.body,
+    'Получатель: Bob\nГруппа: Astana IT University\nСообщение: Размер M, спасибо!'
+  );
+
   // Bob reads from-santa chat: sender identity and avatar MUST be masked!
   const bobInbox = await invokeApp(app, `/api/groups/${group.id}/chat/from-santa`, {
     token: bob.token,
@@ -283,10 +311,12 @@ test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, stat
     senderLabel: string;
     sender_id?: string;
   }>;
-  assert.equal(msgs.length, 1);
+  assert.equal(msgs.length, 2);
   assert.equal(msgs[0].senderLabel, 'Тайный Санта');
   assert.equal(msgs[0].isMine, false);
   assert.equal('sender_id' in msgs[0], false);
+  assert.equal(msgs[1].isMine, true);
+  assert.equal('sender_id' in msgs[1], false);
 
   // Santa marks bought, Bob sees it without knowing Santa's ID
   await invokeApp(app, `/api/groups/${group.id}/mark-bought`, {

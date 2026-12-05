@@ -9,7 +9,7 @@ import { CreateGroupScreen, JoinGroupScreen } from './screens/GroupForms';
 import { GroupsScreen } from './screens/GroupsScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { WishlistScreen } from './screens/WishlistScreen';
-import type { AppNotification, GroupSummary, User } from './types';
+import type { GroupSummary, User } from './types';
 
 type SubView =
   | { type: 'none' }
@@ -32,7 +32,6 @@ export default function App() {
     role: 'to-recipient' | 'from-santa';
   } | null>(null);
 
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadChats, setUnreadChats] = useState(0);
   const [snowEnabled, setSnowEnabled] = useState(true);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -147,13 +146,9 @@ export default function App() {
     }
   }
 
-  async function refreshNotificationsAndChats() {
+  async function refreshChatsUnread() {
     try {
-      const [nRes, cRes] = await Promise.all([
-        apiRequest<{ notifications: AppNotification[] }>('/notifications'),
-        apiRequest<{ threads: Array<{ unreadCount: number }> }>('/chats'),
-      ]);
-      setNotifications(nRes.notifications);
+      const cRes = await apiRequest<{ threads: Array<{ unreadCount: number }> }>('/chats');
       setUnreadChats(cRes.threads.reduce((acc, t) => acc + (t.unreadCount || 0), 0));
     } catch {
       // ignore transient polling errors
@@ -163,7 +158,7 @@ export default function App() {
   useEffect(() => {
     if (!user || !user.isOnboarded) return;
     void refreshGroups();
-    void refreshNotificationsAndChats();
+    void refreshChatsUnread();
 
     if (pendingJoinCode) {
       setActiveTab('groups');
@@ -172,21 +167,15 @@ export default function App() {
     }
 
     const timer = setInterval(() => {
-      void refreshNotificationsAndChats();
+      void refreshChatsUnread();
     }, 8000);
     return () => clearInterval(timer);
   }, [user?.id, user?.isOnboarded]);
-
-  async function handleReadAllNotifications() {
-    await apiRequest('/notifications/read-all', { method: 'POST' });
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-  }
 
   function handleSignOut() {
     setStoredToken(null);
     setUser(null);
     setGroups([]);
-    setNotifications([]);
     setSelectedChat(null);
     setSubView({ type: 'none' });
     setActiveTab('groups');
@@ -288,11 +277,9 @@ export default function App() {
         {activeTab === 'profile' && (
           <ProfileScreen
             user={user}
-            notifications={notifications}
             snowEnabled={snowEnabled}
             onToggleSnow={() => setSnowEnabled((s) => !s)}
             onUserUpdated={setUser}
-            onReadAllNotifications={handleReadAllNotifications}
             onSignOut={handleSignOut}
           />
         )}

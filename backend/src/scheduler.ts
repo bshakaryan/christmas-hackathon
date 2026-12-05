@@ -58,8 +58,8 @@ export function executeDrawForGroup(
       userId: m.user_id,
       groupId,
       type: 'draw',
-      title: `🎲 Жеребьёвка в группе «${group.name}»!`,
-      body: 'Ваш получатель уже выбран. Откройте группу, чтобы увидеть его вишлист.',
+      title: '🎲 Жеребьёвка завершена',
+      body: `Группа: ${group.name}\nСтатус: Получатель уже выбран — откройте приложение, чтобы увидеть его вишлист.`,
     });
   }
 
@@ -101,8 +101,8 @@ export function startScheduler(db: DatabaseSync, notifier: NotificationService):
           userId: m.user_id,
           groupId: g.id,
           type: 'reminder',
-          title: `🎄 Скоро вручение в «${g.name}»!`,
-          body: 'До обмена подарками осталось меньше суток. Проверьте статус подарка!',
+          title: '⏰ Скоро вручение подарков',
+          body: `Группа: ${g.name}\nНапоминание: До обмена подарками осталось меньше суток. Проверьте статус подарка!`,
         });
       }
     }
