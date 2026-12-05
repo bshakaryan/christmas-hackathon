@@ -449,6 +449,7 @@ test('existing SQLite data survives schema migration and database reopen', () =>
     let db = createDatabase(file);
     db.exec('DROP TABLE group_avoid_notes; DROP TABLE group_wishlist_items;');
     const now = new Date().toISOString();
+
     for (const id of ['organizer', 'recipient']) {
       db.prepare('INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)').run(id, id, now);
     }
@@ -466,13 +467,28 @@ test('existing SQLite data survives schema migration and database reopen', () =>
     db.close();
 
     db = createDatabase(file);
-    for (const table of ['users', 'groups', 'group_members', 'wishlist_items', 'assignments', 'anonymous_messages']) {
+    const counts = {
+      users: 2,
+      groups: 1,
+      group_members: 2,
+      wishlist_items: 1,
+      assignments: 1,
+      anonymous_messages: 1,
+    };
+    for (const [table, expected] of Object.entries(counts)) {
       const row = db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as { count: number };
-      assert.equal(row.count, table === 'users' || table === 'group_members' ? 2 : 1, table);
+      assert.equal(row.count, expected, table);
     }
-    assert.equal((db.prepare('SELECT bought_at, received_at FROM assignments').get() as { bought_at: string; received_at: string }).bought_at, now);
-    assert.equal((db.prepare('SELECT bought_at, received_at FROM assignments').get() as { bought_at: string; received_at: string }).received_at, now);
-    assert.equal((db.prepare('SELECT COUNT(*) AS count FROM group_wishlist_items').get() as { count: number }).count, 0);
+    const assignment = db.prepare('SELECT bought_at, received_at FROM assignments').get() as {
+      bought_at: string;
+      received_at: string;
+    };
+    assert.equal(assignment.bought_at, now);
+    assert.equal(assignment.received_at, now);
+    assert.equal(
+      (db.prepare('SELECT COUNT(*) AS count FROM group_wishlist_items').get() as { count: number }).count,
+      0,
+    );
     db.prepare('INSERT INTO group_wishlist_items (group_id, item_id, user_id) VALUES (?, ?, ?)')
       .run('group', 'wish', 'recipient');
     db.prepare('INSERT INTO group_avoid_notes (group_id, user_id, avoid_note) VALUES (?, ?, ?)')
@@ -480,9 +496,15 @@ test('existing SQLite data survives schema migration and database reopen', () =>
     db.close();
 
     db = createDatabase(file);
-    assert.equal((db.prepare('SELECT COUNT(*) AS count FROM group_wishlist_items').get() as { count: number }).count, 1);
-    assert.equal((db.prepare('SELECT avoid_note FROM group_avoid_notes').get() as { avoid_note: string }).avoid_note, 'No sweets');
-    assert.equal((db.prepare('PRAGMA foreign_key_check').all()).length, 0);
+    const shared = db.prepare('SELECT COUNT(*) AS count FROM group_wishlist_items').get() as {
+      count: number;
+    };
+    const note = db.prepare('SELECT avoid_note FROM group_avoid_notes').get() as {
+      avoid_note: string;
+    };
+    assert.equal(shared.count, 1);
+    assert.equal(note.avoid_note, 'No sweets');
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     db.close();
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -494,99 +516,182 @@ test('group sharing is private, group scoped, and member removal cleans only tha
   const people: Array<{ id: string; token: string }> = [];
   for (const name of ['Organizer', 'Recipient', 'Other', 'Fourth']) {
     const result = await invokeApp(app, '/api/auth/telegram', {
-      method: 'POST', body: JSON.stringify({ devUser: { telegramId: `privacy-${name}`, name } }),
+      method: 'POST',
+      body: JSON.stringify({ devUser: { telegramId: `privacy-${name}`, name } }),
     });
     people.push({ id: (result.json.user as { id: string }).id, token: result.json.token as string });
   }
   const [organizer, recipient, other, fourth] = people;
+
   const createGroup = async (name: string) => {
     const result = await invokeApp(app, '/api/groups', {
-      method: 'POST', token: organizer.token,
-      body: JSON.stringify({ name, budget: 5000, currency: '₸', drawDate: '2026-12-23T12:00:00.000Z', giftDate: '2026-12-31T18:00:00.000Z' }),
+      method: 'POST',
+      token: organizer.token,
+      body: JSON.stringify({
+        name,
+        budget: 5000,
+        currency: '₸',
+        drawDate: '2026-12-23T12:00:00.000Z',
+        giftDate: '2026-12-31T18:00:00.000Z',
+      }),
     });
     assert.equal(result.status, 201);
     return result.json.group as { id: string; inviteCode: string };
   };
-  const a = await createGroup('A');
-  const b = await createGroup('B');
+  const groupA = await createGroup('A');
+  const groupB = await createGroup('B');
+
   for (const person of [recipient, other, fourth]) {
-    for (const group of [a, b]) {
-      assert.equal((await invokeApp(app, '/api/groups/join', {
-        method: 'POST', token: person.token, body: JSON.stringify({ inviteCode: group.inviteCode }),
-      })).status, 201);
+    for (const group of [groupA, groupB]) {
+      const joined = await invokeApp(app, '/api/groups/join', {
+        method: 'POST',
+        token: person.token,
+        body: JSON.stringify({ inviteCode: group.inviteCode }),
+      });
+      assert.equal(joined.status, 201);
     }
   }
+
   const addWish = async (title: string) => {
     const result = await invokeApp(app, '/api/wishlist', {
-      method: 'POST', token: recipient.token, body: JSON.stringify({ title }),
+      method: 'POST',
+      token: recipient.token,
+      body: JSON.stringify({ title }),
     });
     assert.equal(result.status, 201);
     return (result.json.item as { id: string }).id;
   };
   const privateWish = await addWish('Private secret');
   const sharedWish = await addWish('Shared gift');
-  const share = (groupId: string, itemId: string, token: string) => invokeApp(app, `/api/groups/${groupId}/my-wishlist/${itemId}`, { method: 'PUT', token });
-  assert.equal((await share(a.id, privateWish, other.token)).status, 404);
-  assert.equal((await share(a.id, sharedWish, recipient.token)).status, 200);
-  assert.equal((await share(b.id, sharedWish, recipient.token)).status, 200);
+
+  const share = (groupId: string, itemId: string, token: string) => invokeApp(
+    app,
+    `/api/groups/${groupId}/my-wishlist/${itemId}`,
+    { method: 'PUT', token },
+  );
+  assert.equal((await share(groupA.id, privateWish, other.token)).status, 404);
+  assert.equal((await share(groupA.id, sharedWish, recipient.token)).status, 200);
+  assert.equal((await share(groupB.id, sharedWish, recipient.token)).status, 200);
+
   const mine = await invokeApp(app, '/api/wishlist', { token: recipient.token });
-  assert.equal((mine.json.items as Array<{ id: string; groups: unknown[] }>).find((item) => item.id === sharedWish)?.groups.length, 2);
-  const otherWishlist = await invokeApp(app, `/api/groups/${a.id}/my-wishlist`, { token: other.token });
+  const sharedItem = (mine.json.items as Array<{ id: string; groups: unknown[] }>).find(
+    (item) => item.id === sharedWish,
+  );
+  assert.equal(sharedItem?.groups.length, 2);
+
+  const otherWishlist = await invokeApp(app, `/api/groups/${groupA.id}/my-wishlist`, {
+    token: other.token,
+  });
   assert.deepEqual(otherWishlist.json.items, []);
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/my-avoid`, {
-    method: 'PUT', token: recipient.token, body: JSON.stringify({ avoidNote: 'No sweets' }),
-  })).status, 200);
-  assert.equal((await invokeApp(app, `/api/groups/${b.id}/my-avoid`, {
-    method: 'PUT', token: recipient.token, body: JSON.stringify({ avoidNote: 'No books' }),
-  })).status, 200);
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/my-wishlist`, { token: recipient.token })).json.avoidNote, 'No sweets');
-  assert.equal((await invokeApp(app, `/api/groups/${b.id}/my-wishlist`, { token: recipient.token })).json.avoidNote, 'No books');
+
+  for (const [group, note] of [[groupA, 'No sweets'], [groupB, 'No books']] as const) {
+    const updated = await invokeApp(app, `/api/groups/${group.id}/my-avoid`, {
+      method: 'PUT',
+      token: recipient.token,
+      body: JSON.stringify({ avoidNote: note }),
+    });
+    assert.equal(updated.status, 200);
+
+    const wishlist = await invokeApp(app, `/api/groups/${group.id}/my-wishlist`, {
+      token: recipient.token,
+    });
+    assert.equal(wishlist.json.avoidNote, note);
+  }
 
   const otherWish = await invokeApp(app, '/api/wishlist', {
-    method: 'POST', token: other.token, body: JSON.stringify({ title: 'Other gift' }),
+    method: 'POST',
+    token: other.token,
+    body: JSON.stringify({ title: 'Other gift' }),
   });
   const otherWishId = (otherWish.json.item as { id: string }).id;
-  assert.equal((await share(a.id, otherWishId, other.token)).status, 200);
-  assert.equal((await share(b.id, otherWishId, other.token)).status, 200);
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/my-avoid`, {
-    method: 'PUT', token: other.token, body: JSON.stringify({ avoidNote: 'Other note' }),
-  })).status, 200);
+  assert.equal((await share(groupA.id, otherWishId, other.token)).status, 200);
+  assert.equal((await share(groupB.id, otherWishId, other.token)).status, 200);
+  const otherAvoid = await invokeApp(app, `/api/groups/${groupA.id}/my-avoid`, {
+    method: 'PUT',
+    token: other.token,
+    body: JSON.stringify({ avoidNote: 'Other note' }),
+  });
+  assert.equal(otherAvoid.status, 200);
 
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/members/${recipient.id}`, { method: 'DELETE', token: other.token })).status, 403);
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/members/${organizer.id}`, { method: 'DELETE', token: organizer.token })).status, 403);
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/members/${other.id}`, { method: 'DELETE', token: organizer.token })).status, 200);
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}`, { token: other.token })).status, 403);
-  assert.equal((await invokeApp(app, `/api/groups/${b.id}`, { token: other.token })).status, 200);
-  assert.equal(db.prepare('SELECT 1 FROM group_wishlist_items WHERE group_id = ? AND user_id = ?').get(a.id, other.id), undefined);
-  assert.equal(db.prepare('SELECT 1 FROM group_avoid_notes WHERE group_id = ? AND user_id = ?').get(a.id, other.id), undefined);
-  assert.equal((await invokeApp(app, `/api/groups/${b.id}/my-wishlist`, { token: other.token })).json.avoidNote, '');
+  const removeMember = (targetId: string, token: string) => invokeApp(
+    app,
+    `/api/groups/${groupA.id}/members/${targetId}`,
+    { method: 'DELETE', token },
+  );
+  assert.equal((await removeMember(recipient.id, other.token)).status, 403);
+  assert.equal((await removeMember(organizer.id, organizer.token)).status, 403);
+  assert.equal((await removeMember(other.id, organizer.token)).status, 200);
+
+  assert.equal((await invokeApp(app, `/api/groups/${groupA.id}`, { token: other.token })).status, 403);
+  assert.equal((await invokeApp(app, `/api/groups/${groupB.id}`, { token: other.token })).status, 200);
+  const oldShare = db.prepare('SELECT 1 FROM group_wishlist_items WHERE group_id = ? AND user_id = ?')
+    .get(groupA.id, other.id);
+  const oldNote = db.prepare('SELECT 1 FROM group_avoid_notes WHERE group_id = ? AND user_id = ?')
+    .get(groupA.id, other.id);
+  assert.equal(oldShare, undefined);
+  assert.equal(oldNote, undefined);
+
+  const otherGroupWishlist = await invokeApp(app, `/api/groups/${groupB.id}/my-wishlist`, {
+    token: other.token,
+  });
+  assert.equal(otherGroupWishlist.json.avoidNote, '');
   const otherPersonal = await invokeApp(app, '/api/wishlist', { token: other.token });
-  assert.equal((otherPersonal.json.items as Array<{ id: string; groups: unknown[] }>)[0].id, otherWishId);
-  assert.equal((otherPersonal.json.items as Array<{ id: string; groups: unknown[] }>)[0].groups.length, 1);
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/draw`, { method: 'POST', token: organizer.token })).status, 200);
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/members/${recipient.id}`, { method: 'DELETE', token: organizer.token })).status, 409);
-  for (const person of [organizer, recipient, fourth]) {
-    const result = await invokeApp(app, `/api/groups/${a.id}/my-assignment`, { token: person.token });
-    const target = (result.json.assignment as { recipient: { id: string; wishlist: Array<{ title: string }>; avoidNote: string } }).recipient;
-    if (target.id === recipient.id) {
-      assert.deepEqual(target.wishlist.map((item) => item.title), ['Shared gift']);
-      assert.equal(target.avoidNote, 'No sweets');
+  const remainingWish = (otherPersonal.json.items as Array<{ id: string; groups: unknown[] }>)[0];
+  assert.equal(remainingWish.id, otherWishId);
+  assert.equal(remainingWish.groups.length, 1);
+
+  const drawA = await invokeApp(app, `/api/groups/${groupA.id}/draw`, {
+    method: 'POST',
+    token: organizer.token,
+  });
+  assert.equal(drawA.status, 200);
+  assert.equal((await removeMember(recipient.id, organizer.token)).status, 409);
+
+  async function checkSantaView(groupId: string, peopleInGroup: typeof people, avoidNote: string) {
+    let foundRecipient = false;
+    for (const person of peopleInGroup) {
+      const result = await invokeApp(app, `/api/groups/${groupId}/my-assignment`, {
+        token: person.token,
+      });
+      const target = (result.json.assignment as {
+        recipient: { id: string; wishlist: Array<{ title: string }>; avoidNote: string };
+      }).recipient;
+      if (target.id === recipient.id) {
+        foundRecipient = true;
+        assert.deepEqual(target.wishlist.map((item) => item.title), ['Shared gift']);
+        assert.equal(target.avoidNote, avoidNote);
+      }
     }
+    assert.equal(foundRecipient, true);
   }
-  assert.equal((await invokeApp(app, `/api/groups/${b.id}/draw`, { method: 'POST', token: organizer.token })).status, 200);
-  for (const person of [organizer, other, fourth]) {
-    const result = await invokeApp(app, `/api/groups/${b.id}/my-assignment`, { token: person.token });
-    const target = (result.json.assignment as { recipient: { id: string; wishlist: Array<{ title: string }>; avoidNote: string } }).recipient;
-    if (target.id === recipient.id) {
-      assert.deepEqual(target.wishlist.map((item) => item.title), ['Shared gift']);
-      assert.equal(target.avoidNote, 'No books');
-    }
-  }
-  assert.equal((await invokeApp(app, `/api/groups/${a.id}/my-wishlist/${sharedWish}`, { method: 'DELETE', token: recipient.token })).status, 200);
+
+  await checkSantaView(groupA.id, [organizer, recipient, fourth], 'No sweets');
+  const drawB = await invokeApp(app, `/api/groups/${groupB.id}/draw`, {
+    method: 'POST',
+    token: organizer.token,
+  });
+  assert.equal(drawB.status, 200);
+  await checkSantaView(groupB.id, [organizer, other, fourth], 'No books');
+
+  const unshared = await invokeApp(app, `/api/groups/${groupA.id}/my-wishlist/${sharedWish}`, {
+    method: 'DELETE',
+    token: recipient.token,
+  });
+  assert.equal(unshared.status, 200);
   const afterUnshare = await invokeApp(app, '/api/wishlist', { token: recipient.token });
-  assert.equal((afterUnshare.json.items as Array<{ id: string; groups: unknown[] }>).find((item) => item.id === sharedWish)?.groups.length, 1);
-  assert.equal((await invokeApp(app, `/api/wishlist/${sharedWish}`, { method: 'DELETE', token: recipient.token })).status, 200);
-  const afterDelete = await invokeApp(app, `/api/groups/${b.id}/my-wishlist`, { token: recipient.token });
+  const remainingSharedItem = (afterUnshare.json.items as Array<{ id: string; groups: unknown[] }>).find(
+    (item) => item.id === sharedWish,
+  );
+  assert.equal(remainingSharedItem?.groups.length, 1);
+
+  const deleted = await invokeApp(app, `/api/wishlist/${sharedWish}`, {
+    method: 'DELETE',
+    token: recipient.token,
+  });
+  assert.equal(deleted.status, 200);
+  const afterDelete = await invokeApp(app, `/api/groups/${groupB.id}/my-wishlist`, {
+    token: recipient.token,
+  });
   assert.equal((afterDelete.json.items as Array<{ id: string }>).some((item) => item.id === sharedWish), false);
   assert.equal(db.prepare('SELECT 1 FROM group_wishlist_items WHERE item_id = ?').get(sharedWish), undefined);
 });
