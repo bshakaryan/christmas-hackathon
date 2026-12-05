@@ -11,8 +11,11 @@ export interface TelegramWebApp {
     };
   };
   colorScheme?: 'light' | 'dark';
+  platform?: string;
+  isFullscreen?: boolean;
   ready(): void;
   expand(): void;
+  requestFullscreen?(): void;
   close(): void;
   HapticFeedback?: {
     impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
@@ -40,6 +43,18 @@ export function initTelegramMiniApp(): { startParam: string | null } {
   if (tg) {
     tg.ready();
     tg.expand();
+    const isMobile =
+      !tg.platform ||
+      tg.platform === 'ios' ||
+      tg.platform === 'android' ||
+      tg.platform === 'android_x';
+    if (isMobile && typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
+      try {
+        tg.requestFullscreen();
+      } catch {
+        // Ignore if unsupported by client version
+      }
+    }
   }
 
   const urlParams = new URLSearchParams(window.location.search);
