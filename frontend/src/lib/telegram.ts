@@ -16,6 +16,7 @@ export interface TelegramWebApp {
   ready(): void;
   expand(): void;
   requestFullscreen?(): void;
+  disableVerticalSwipes?(): void;
   close(): void;
   HapticFeedback?: {
     impactOccurred(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
@@ -43,6 +44,13 @@ export function initTelegramMiniApp(): { startParam: string | null } {
   if (tg) {
     tg.ready();
     tg.expand();
+    if (typeof tg.disableVerticalSwipes === 'function') {
+      try {
+        tg.disableVerticalSwipes();
+      } catch {
+        // Ignore if unsupported by client version
+      }
+    }
     const isMobile =
       !tg.platform ||
       tg.platform === 'ios' ||
