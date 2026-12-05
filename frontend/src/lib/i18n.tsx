@@ -26,6 +26,8 @@ const DICT = {
     saving: 'Сохраняем...',
     cancel: 'Отмена',
     delete: 'Удалить',
+    notBtn: '- Нельзя',
+    notToGiftLabel: 'Что не дарить',
 
     joinGroupTitle: 'Вход в группу',
     enterCode: 'Введите код',
@@ -88,6 +90,8 @@ const DICT = {
     saving: 'Saving...',
     cancel: 'Cancel',
     delete: 'Delete',
+    notBtn: '- Not',
+    notToGiftLabel: 'Not to Gift',
 
     joinGroupTitle: 'Join Group',
     enterCode: 'Enter Code',
@@ -150,6 +154,8 @@ const DICT = {
     saving: 'Сақталуда...',
     cancel: 'Бас тарту',
     delete: 'Жою',
+    notBtn: '- Жоқ',
+    notToGiftLabel: 'Сыйламау',
 
     joinGroupTitle: 'Топқа кіру',
     enterCode: 'Кодты енгізіңіз',

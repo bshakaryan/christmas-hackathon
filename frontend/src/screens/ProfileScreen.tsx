@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, Check, LogOut, Snowflake } from 'lucide-react';
-import { AppHeader, OutlinedInput, resizeImageToDataUrl } from '../components/UiKit';
+import {
+  AppHeader,
+  DraggableBottomSheet,
+  OutlinedInput,
+  resizeImageToDataUrl,
+} from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { LANGUAGE_OPTIONS, useI18n, type Language } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
@@ -356,90 +361,69 @@ export function ProfileScreen({
       </div>
 
       {/* Slide-up Profile Delete Bottom Sheet Modal */}
-      {deleteModalOpen && (
+      <DraggableBottomSheet
+        open={deleteModalOpen}
+        onClose={() => {
+          if (!saving) setDeleteModalOpen(false);
+        }}
+        ariaLabel={t('deleteModalTitle')}
+      >
         <div
-          className="tg-sheet-backdrop"
-          onClick={() => {
-            if (!saving) setDeleteModalOpen(false);
+          style={{
+            textAlign: 'center',
+            margin: '16px 0 28px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
           }}
         >
-          <div
-            className="tg-bottom-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-modal-title"
-            onClick={(e) => e.stopPropagation()}
+          <h3
+            style={{
+              margin: 0,
+              fontSize: 20,
+              fontWeight: 600,
+              lineHeight: '25px',
+              letterSpacing: '-0.45px',
+            }}
           >
-            <div className="tg-sheet-header">
-              <div className="tg-sheet-handle" />
-              <button
-                type="button"
-                className="tg-sheet-close"
-                aria-label={t('cancel')}
-                onClick={() => {
-                  triggerHaptic('light');
-                  setDeleteModalOpen(false);
-                }}
-              >
-                <img
-                  src="/assets/figma/close_28.svg"
-                  alt="Close"
-                  style={{ width: 28, height: 28, display: 'block' }}
-                />
-              </button>
-            </div>
-
-            <div style={{ textAlign: 'center', margin: '18px 0 28px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <h3
-                id="delete-modal-title"
-                style={{
-                  margin: 0,
-                  fontSize: 20,
-                  fontWeight: 600,
-                  lineHeight: '25px',
-                  letterSpacing: '-0.45px',
-                }}
-              >
-                {t('deleteModalTitle')}
-              </h3>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 17,
-                  lineHeight: '22px',
-                  letterSpacing: '-0.4px',
-                  color: 'var(--hint_color)',
-                }}
-              >
-                {t('deleteModalSubtitle')}
-              </p>
-            </div>
-
-            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <button
-                type="button"
-                className="tg-button-ios"
-                disabled={saving}
-                onClick={() => {
-                  triggerHaptic('light');
-                  setDeleteModalOpen(false);
-                }}
-              >
-                {t('cancel')}
-              </button>
-
-              <button
-                type="button"
-                className="tg-button-ios tg-btn-delete-soft"
-                disabled={saving}
-                onClick={handleDeleteAccount}
-              >
-                {saving ? t('deleting') : t('delete')}
-              </button>
-            </div>
-          </div>
+            {t('deleteModalTitle')}
+          </h3>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 17,
+              lineHeight: '22px',
+              letterSpacing: '-0.4px',
+              color: 'var(--hint_color)',
+            }}
+          >
+            {t('deleteModalSubtitle')}
+          </p>
         </div>
-      )}
+
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <button
+            type="button"
+            className="tg-button-ios"
+            disabled={saving}
+            onClick={() => {
+              triggerHaptic('light');
+              setDeleteModalOpen(false);
+            }}
+          >
+            {t('cancel')}
+          </button>
+
+          <button
+            type="button"
+            className="tg-button-ios tg-btn-delete-soft"
+            disabled={saving}
+            onClick={handleDeleteAccount}
+          >
+            {saving ? t('deleting') : t('delete')}
+          </button>
+        </div>
+      </DraggableBottomSheet>
     </>
   );
 }

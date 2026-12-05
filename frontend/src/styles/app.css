@@ -254,6 +254,11 @@ body,
   color: var(--link_color);
 }
 
+.tg-pill-btn.danger {
+  background: #ff0004;
+  color: #ffffff;
+}
+
 /* Cards matching Figma Card (iOS) */
 .tg-card-ios {
   background: var(--custom-card_bg_color);
@@ -322,6 +327,18 @@ body,
 
 .tg-textarea-field:focus {
   border-color: var(--link_color);
+}
+
+.tg-textarea-field.danger {
+  border-color: #e53935;
+}
+
+.tg-textarea-field.danger:focus {
+  border-color: #e53935;
+}
+
+.tg-input-label.danger {
+  color: #e53935;
 }
 
 /* Main scroll content */
@@ -561,6 +578,12 @@ body,
   align-items: flex-end;
   justify-content: center;
   animation: fadeBackdrop 0.2s ease forwards;
+  transition: opacity 0.22s ease;
+}
+
+.tg-sheet-backdrop.closing {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @keyframes fadeBackdrop {
@@ -573,39 +596,52 @@ body,
   to { transform: translateY(0); }
 }
 
+@keyframes sheetSlideDown {
+  from { transform: translateY(var(--sheet-start-y, 0px)); }
+  to { transform: translateY(100%); }
+}
+
 .tg-bottom-sheet {
   width: 100%;
   background: #ffffff;
   border: 1px solid #ececec;
   border-bottom: none;
   border-radius: 16px 16px 0 0;
-  padding: 8px 28px max(26px, env(safe-area-inset-bottom));
+  padding: 8px 24px max(24px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: sheetSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: sheetSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
 }
 
 .tg-sheet-header {
   position: relative;
   width: 100%;
-  height: 36px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.tg-sheet-header:active {
+  cursor: grabbing;
 }
 
 .tg-sheet-handle {
   width: 36px;
   height: 4px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .tg-sheet-close {
   position: absolute;
-  right: -12px;
-  top: 4px;
+  right: -8px;
+  top: 8px;
   width: 28px;
   height: 28px;
   border: none;

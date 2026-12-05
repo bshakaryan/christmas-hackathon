@@ -1,6 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react';
-import { AppHeader, OutlinedInput, OutlinedTextarea } from '../components/UiKit';
+import {
+  AppHeader,
+  DraggableBottomSheet,
+  OutlinedInput,
+  OutlinedTextarea,
+} from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
@@ -14,6 +19,9 @@ export function WishlistScreen() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<WishlistItem | null>(null);
+
+  const [notSheetOpen, setNotSheetOpen] = useState(false);
+  const avoidTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [title, setTitle] = useState('');
   const [sizeNote, setSizeNote] = useState('');
@@ -40,6 +48,30 @@ export function WishlistScreen() {
   useEffect(() => {
     void loadWishlist();
   }, []);
+
+  function syncAvoidTextareaHeight() {
+    const el = avoidTextareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const next = Math.min(Math.max(el.scrollHeight, 80), 300);
+    el.style.height = `${next}px`;
+    el.style.overflowY = el.scrollHeight > 300 ? 'auto' : 'hidden';
+  }
+
+  useEffect(() => {
+    if (notSheetOpen) {
+      const id = requestAnimationFrame(() => {
+        syncAvoidTextareaHeight();
+      });
+      return () => cancelAnimationFrame(id);
+    }
+  }, [notSheetOpen, avoidNote]);
+
+  function openNotSheet() {
+    triggerHaptic('light');
+    setAvoidNote(savedAvoid);
+    setNotSheetOpen(true);
+  }
 
   function openNewForm() {
     setEditing(null);
@@ -100,9 +132,11 @@ export function WishlistScreen() {
     }
   }
 
-  async function handleSaveAvoid() {
+  async function handleSaveAvoid(e: React.FormEvent) {
+    e.preventDefault();
     triggerHaptic('medium');
     setAvoidSaving(true);
+    setError('');
     try {
       const res = await apiRequest<{ avoidNote: string }>('/wishlist/avoid', {
         method: 'PUT',
@@ -110,6 +144,7 @@ export function WishlistScreen() {
       });
       setSavedAvoid(res.avoidNote);
       triggerHaptic('success');
+      setNotSheetOpen(false);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -121,6 +156,11 @@ export function WishlistScreen() {
     <>
       <AppHeader
         title={t('tabWishlist')}
+        left={
+          <button type="button" className="tg-pill-btn danger" onClick={openNotSheet}>
+            {t('notBtn')}
+          </button>
+        }
         right={
           <button
             type="button"
@@ -137,31 +177,31 @@ export function WishlistScreen() {
       />
 
       <div className="tg-content">
-        {/* Avoid list card ("Что точно не дарить") */}
-        <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldAlert size={18} color="#e53935" />
-            <strong style={{ fontSize: 16 }}>{t('avoidTitle')}</strong>
+        {savedAvoid && (
+          <div
+            role="button"
+            tabIndex={0}
+            className="tg-card-ios"
+            onClick={openNotSheet}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') openNotSheet();
+            }}
+            style={{
+              padding: '12px 16px',
+              background: '#fff5f5',
+              border: '1px solid rgba(229, 57, 53, 0.25)',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 10,
+              cursor: 'pointer',
+            }}
+          >
+            <ShieldAlert size={18} color="#e53935" style={{ flexShrink: 0, marginTop: 2 }} />
+            <div style={{ fontSize: 13, lineHeight: '18px', color: '#991b1b' }}>
+              <strong>{t('notToGiftLabel')}:</strong> {savedAvoid}
+            </div>
           </div>
-          <OutlinedTextarea
-            label={t('avoidTitle')}
-            inputBg="#ffffff"
-            placeholder={t('avoidPlaceholder')}
-            value={avoidNote}
-            onChange={(e) => setAvoidNote(e.target.value)}
-          />
-          {avoidNote !== savedAvoid && (
-            <button
-              type="button"
-              className="tg-button-ios"
-              style={{ height: 42, fontSize: 15 }}
-              disabled={avoidSaving}
-              onClick={handleSaveAvoid}
-            >
-              {avoidSaving ? t('saving') : t('saveAvoid')}
-            </button>
-          )}
-        </div>
+        )}
 
         {showForm && (
           <form
@@ -179,7 +219,7 @@ export function WishlistScreen() {
                 style={{ fontSize: 15 }}
                 onClick={() => setShowForm(false)}
               >
-                Отмена
+                {t('cancel')}
               </button>
             </div>
 
@@ -219,14 +259,14 @@ export function WishlistScreen() {
             {error && <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 13 }}>{error}</p>}
 
             <button type="submit" className="tg-button-ios" disabled={saving}>
-              {saving ? 'Сохраняем...' : editing ? 'Обновить' : 'Добавить в вишлист'}
+              {saving ? t('saving') : t('save')}
             </button>
           </form>
         )}
 
         {loading ? (
           <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>
-            Загрузка вишлиста...
+            ...
           </div>
         ) : items.length === 0 ? (
           <div className="tg-card-ios" style={{ padding: 24, textAlign: 'center' }}>
@@ -258,7 +298,7 @@ export function WishlistScreen() {
                     type="button"
                     className="tg-icon-btn"
                     onClick={() => openEditForm(item)}
-                    title="Редактировать"
+                    title="Edit"
                   >
                     <Pencil size={17} />
                   </button>
@@ -267,7 +307,7 @@ export function WishlistScreen() {
                     className="tg-icon-btn"
                     style={{ color: 'var(--festive-red)' }}
                     onClick={() => handleDelete(item.id)}
-                    title="Удалить"
+                    title="Delete"
                   >
                     <Trash2 size={17} />
                   </button>
@@ -304,6 +344,53 @@ export function WishlistScreen() {
           ))
         )}
       </div>
+
+      {/* Draggable auto-expanding "Not to Gift" bottom sheet */}
+      <DraggableBottomSheet
+        open={notSheetOpen}
+        onClose={() => setNotSheetOpen(false)}
+        ariaLabel={t('notToGiftLabel')}
+      >
+        <form
+          onSubmit={handleSaveAvoid}
+          style={{
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 18,
+            paddingTop: 12,
+          }}
+        >
+          <div className="tg-input-group" style={{ '--input-bg': '#ffffff' } as React.CSSProperties}>
+            <label className="tg-input-label danger">{t('notToGiftLabel')}</label>
+            <textarea
+              ref={avoidTextareaRef}
+              className="tg-textarea-field danger"
+              style={{
+                minHeight: 80,
+                resize: 'none',
+                overflowY: 'hidden',
+                transition: 'height 0.08s ease',
+              }}
+              placeholder={t('avoidPlaceholder')}
+              value={avoidNote}
+              onChange={(e) => {
+                setAvoidNote(e.target.value);
+              }}
+            />
+          </div>
+
+          {error && (
+            <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 13, textAlign: 'center' }}>
+              {error}
+            </p>
+          )}
+
+          <button type="submit" className="tg-button-ios" disabled={avoidSaving}>
+            {avoidSaving ? t('saving') : t('save')}
+          </button>
+        </form>
+      </DraggableBottomSheet>
     </>
   );
 }

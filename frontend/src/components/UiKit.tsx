@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
 
@@ -188,4 +188,153 @@ export function formatRuDate(iso: string): string {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
+}
+
+interface DraggableBottomSheetProps {
+  open: boolean;
+  onClose: () => void;
+  ariaLabel?: string;
+  children: React.ReactNode;
+}
+
+export function DraggableBottomSheet({
+  open,
+  onClose,
+  ariaLabel,
+  children,
+}: DraggableBottomSheetProps) {
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+
+  const startYRef = useRef(0);
+  const startTimeRef = useRef(0);
+  const closeTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    window.clearTimeout(closeTimerRef.current);
+    if (open) {
+      setMounted(true);
+      setClosing(false);
+      setDragY(0);
+      setDragging(false);
+    } else if (mounted) {
+      setClosing(true);
+      setDragging(false);
+      closeTimerRef.current = window.setTimeout(() => {
+        setMounted(false);
+        setClosing(false);
+        setDragY(0);
+      }, 220);
+    }
+    return () => window.clearTimeout(closeTimerRef.current);
+  }, [open]);
+
+  if (!mounted) return null;
+
+  function triggerAnimatedClose() {
+    if (closing) return;
+    setClosing(true);
+    setDragging(false);
+    window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      onClose();
+    }, 200);
+  }
+
+  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest('button')) return;
+    startYRef.current = e.clientY - dragY;
+    startTimeRef.current = performance.now();
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging) return;
+    const nextY = Math.max(0, e.clientY - startYRef.current);
+    setDragY(nextY);
+  }
+
+  function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setDragging(false);
+    const elapsed = Math.max(1, performance.now() - startTimeRef.current);
+    const velocity = dragY / elapsed;
+    if (dragY > 75 || (dragY > 24 && velocity > 0.45)) {
+      triggerHaptic('light');
+      triggerAnimatedClose();
+    } else {
+      setDragY(0);
+    }
+  }
+
+  const sheetStyle: React.CSSProperties = closing
+    ? ({
+        '--sheet-start-y': `${dragY}px`,
+        animation: 'sheetSlideDown 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+      } as React.CSSProperties)
+    : dragY > 0
+      ? {
+          transform: `translateY(${dragY}px)`,
+          animation: 'none',
+          transition: dragging ? 'none' : 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+        }
+      : {
+          transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+        };
+
+  return (
+    <div
+      className={`tg-sheet-backdrop ${closing ? 'closing' : ''}`}
+      style={
+        dragY > 0 && !closing
+          ? { background: `rgba(0, 0, 0, ${Math.max(0.04, 0.25 * (1 - dragY / 320))})` }
+          : undefined
+      }
+      onClick={() => {
+        if (!dragging) triggerAnimatedClose();
+      }}
+    >
+      <div
+        className="tg-bottom-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={ariaLabel}
+        onClick={(e) => e.stopPropagation()}
+        style={sheetStyle}
+      >
+        <div
+          className="tg-sheet-header"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+        >
+          <div className="tg-sheet-handle" />
+          <button
+            type="button"
+            className="tg-sheet-close"
+            aria-label="Close"
+            onClick={() => {
+              triggerHaptic('light');
+              triggerAnimatedClose();
+            }}
+          >
+            <img
+              src="/assets/figma/close_28.svg"
+              alt="Close"
+              style={{ width: 28, height: 28, display: 'block' }}
+            />
+          </button>
+        </div>
+
+        {children}
+      </div>
+    </div>
+  );
 }
