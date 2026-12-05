@@ -35,6 +35,66 @@ export default function App() {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadChats, setUnreadChats] = useState(0);
   const [snowEnabled, setSnowEnabled] = useState(true);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const isEditableElement = (el: EventTarget | null): boolean => {
+      if (!(el instanceof HTMLElement)) return false;
+      if (el.tagName === 'TEXTAREA') return true;
+      if (el.tagName === 'INPUT') {
+        const type = (el as HTMLInputElement).type;
+        return !['checkbox', 'radio', 'file', 'button', 'submit', 'reset'].includes(type);
+      }
+      return el.isContentEditable;
+    };
+
+    const isMobileEnv = () =>
+      window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+
+    let maxHeight = window.visualViewport?.height || window.innerHeight;
+    let blurTimer: number | undefined;
+
+    const onFocusIn = (e: FocusEvent) => {
+      window.clearTimeout(blurTimer);
+      if (isMobileEnv() && isEditableElement(e.target)) {
+        setKeyboardOpen(true);
+      }
+    };
+
+    const onFocusOut = () => {
+      window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        const vv = window.visualViewport;
+        const shrunk = vv ? maxHeight - vv.height > 140 : false;
+        if (!isEditableElement(document.activeElement) && !shrunk) {
+          setKeyboardOpen(false);
+        }
+      }, 80);
+    };
+
+    const onViewportResize = () => {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      if (vv.height > maxHeight) maxHeight = vv.height;
+      const shrunk = maxHeight - vv.height > 140;
+      if (shrunk) {
+        setKeyboardOpen(true);
+      } else if (!isEditableElement(document.activeElement) || !isMobileEnv()) {
+        setKeyboardOpen(false);
+      }
+    };
+
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    window.visualViewport?.addEventListener('resize', onViewportResize);
+
+    return () => {
+      window.clearTimeout(blurTimer);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      window.visualViewport?.removeEventListener('resize', onViewportResize);
+    };
+  }, []);
 
   useEffect(() => {
     const { startParam } = initTelegramMiniApp();
@@ -165,7 +225,7 @@ export default function App() {
 
   return (
     <div className="tg-viewport">
-      <div className="tg-app-shell grouped-bg">
+      <div className={`tg-app-shell grouped-bg ${keyboardOpen ? 'keyboard-open' : ''}`}>
         {snowEnabled && <SnowOverlay />}
 
         {activeTab === 'groups' && subView.type === 'none' && (

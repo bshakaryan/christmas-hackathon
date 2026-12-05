@@ -57,6 +57,10 @@ body,
   background: var(--custom-tertiary_bg_color);
 }
 
+.tg-app-shell.keyboard-open .tg-tabbar {
+  display: none;
+}
+
 @media (min-width: 480px) {
   .tg-viewport {
     padding: 16px 0;
