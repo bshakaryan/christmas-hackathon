@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   AppHeader,
   DraggableBottomSheet,
@@ -177,32 +177,6 @@ export function WishlistScreen() {
       />
 
       <div className="tg-content">
-        {savedAvoid && (
-          <div
-            role="button"
-            tabIndex={0}
-            className="tg-card-ios"
-            onClick={openNotSheet}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') openNotSheet();
-            }}
-            style={{
-              padding: '12px 16px',
-              background: '#fff5f5',
-              border: '1px solid rgba(229, 57, 53, 0.25)',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 10,
-              cursor: 'pointer',
-            }}
-          >
-            <ShieldAlert size={18} color="#e53935" style={{ flexShrink: 0, marginTop: 2 }} />
-            <div style={{ fontSize: 13, lineHeight: '18px', color: '#991b1b' }}>
-              <strong>{t('notToGiftLabel')}:</strong> {savedAvoid}
-            </div>
-          </div>
-        )}
-
         {showForm && (
           <form
             onSubmit={handleSaveItem}
