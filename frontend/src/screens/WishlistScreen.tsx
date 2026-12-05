@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Plus } from 'lucide-react';
+import { ExternalLink, Minus, Plus } from 'lucide-react';
 import { AppHeader, DraggableBottomSheet, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -381,21 +381,28 @@ export function WishlistScreen() {
       <AppHeader
         title={t('tabWishlist')}
         left={
-          <button type="button" className="tg-pill-btn danger" onClick={openNotSheet}>
-            {t('notBtn')}
+          <button
+            type="button"
+            className="tg-pill-btn danger"
+            aria-label={t('notToGiftLabel')}
+            style={{ minWidth: 44, height: 36, padding: '0 12px' }}
+            onClick={openNotSheet}
+          >
+            <Minus size={18} strokeWidth={2.5} />
           </button>
         }
         right={
           <button
             type="button"
             className="tg-pill-btn"
+            aria-label={t('add')}
+            style={{ minWidth: 44, height: 36, padding: '0 12px' }}
             onClick={() => {
               triggerHaptic('light');
               openNewForm();
             }}
           >
-            <Plus size={16} />
-            <span>{t('add')}</span>
+            <Plus size={18} strokeWidth={2.5} />
           </button>
         }
       />
