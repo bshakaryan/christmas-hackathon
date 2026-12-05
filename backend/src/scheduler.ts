@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { Db } from './db.js';
 import { runSecretSantaDraw } from './draw.js';
 import type { NotificationService } from './telegramBot.js';
 
 export function executeDrawForGroup(
-  db: DatabaseSync,
+  db: Db,
   groupId: string,
   notifier: NotificationService,
 ): { ok: true } | { ok: false; error: string } {
@@ -66,7 +66,7 @@ export function executeDrawForGroup(
   return { ok: true };
 }
 
-export function startScheduler(db: DatabaseSync, notifier: NotificationService): () => void {
+export function startScheduler(db: Db, notifier: NotificationService): () => void {
   async function tick() {
     const now = Date.now();
     const nowIso = new Date(now).toISOString();

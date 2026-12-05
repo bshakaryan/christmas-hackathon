@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { Db } from './db.js';
 import { hashPassword } from './auth.js';
 
 export const DEMO_INVITE_CODE = 'AITU26';
@@ -103,7 +103,7 @@ export const DEMO_ACCOUNTS = [
  * Idempotently creates the demo group ("Astana IT University", code AITU26)
  * with 4 ready-to-test participant accounts if it does not already exist.
  */
-export function ensureDemoSeed(db: DatabaseSync): { seeded: boolean; groupId: string } {
+export function ensureDemoSeed(db: Db): { seeded: boolean; groupId: string } {
   const existingGroup = db
     .prepare('SELECT id FROM groups WHERE invite_code = ?')
     .get(DEMO_INVITE_CODE) as { id: string } | undefined;
@@ -114,6 +114,9 @@ export function ensureDemoSeed(db: DatabaseSync): { seeded: boolean; groupId: st
 
   const now = new Date().toISOString();
   const groupId = 'demo-group-aitu';
+
+  // демо-вишлисты сразу открываем для демо-группы, чтобы жюри не настраивало это вручную
+  const sharedItems: string[] = [];
 
   db.exec('BEGIN');
   try {
@@ -138,11 +141,13 @@ export function ensureDemoSeed(db: DatabaseSync): { seeded: boolean; groupId: st
         );
 
         for (const item of acc.wishlist) {
+          const itemId = crypto.randomUUID();
+          sharedItems.push(itemId);
           db.prepare(
             `INSERT INTO wishlist_items (id, user_id, title, comment, link, size_note, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?)`,
           ).run(
-            crypto.randomUUID(),
+            itemId,
             acc.id,
             item.title,
             item.comment,
@@ -172,6 +177,14 @@ export function ensureDemoSeed(db: DatabaseSync): { seeded: boolean; groupId: st
         `INSERT OR IGNORE INTO group_members (group_id, user_id, role, joined_at)
          VALUES (?, ?, ?, ?)`,
       ).run(groupId, acc.id, idx === 0 ? 'organizer' : 'member', now);
+    }
+
+    for (const itemId of sharedItems) {
+      db.prepare('INSERT INTO group_wishlist_items (group_id, item_id, added_at) VALUES (?, ?, ?)').run(
+        groupId,
+        itemId,
+        now,
+      );
     }
 
     db.exec('COMMIT');

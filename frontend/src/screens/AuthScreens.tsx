@@ -6,6 +6,15 @@ import { useI18n } from '../lib/i18n';
 import { getTelegramWebApp, triggerHaptic } from '../lib/telegram';
 import type { User } from '../types';
 
+// Демо-участники из backend/src/seed.ts. Кнопки видны только на localhost,
+// на сервере тестовый вход выключен (ALLOW_DEV_AUTH).
+const DEMO_LOGINS = [
+  { telegramId: '900001', name: 'Алина (организатор)' },
+  { telegramId: '900002', name: 'Кирилл' },
+  { telegramId: '900003', name: 'Диана' },
+  { telegramId: '900004', name: 'Тимур' },
+];
+
 interface SignInScreenProps {
   onAuthenticated: (user: User) => void;
 }
@@ -19,6 +28,23 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
   const isLocalhost =
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  async function signInAsDemo(telegramId: string, name: string) {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiRequest<{ token: string; user: User }>('/auth/telegram', {
+        method: 'POST',
+        body: JSON.stringify({ devUser: { telegramId, name } }),
+      });
+      setStoredToken(res.token);
+      onAuthenticated(res.user);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleTelegramSignIn() {
     triggerHaptic('medium');
@@ -78,6 +104,7 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
           alignItems: 'center',
           justifyContent: 'center',
           padding: '24px 32px 48px',
+          overflowY: 'auto',
           gap: 24,
           textAlign: 'center',
         }}
@@ -125,6 +152,24 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
         >
           {loading ? 'Signing In...' : 'Sign In'}
         </button>
+
+        {isLocalhost && !hasTelegramInitData && (
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 13, color: 'var(--hint_color)' }}>Демо-аккаунты (только локально)</span>
+            {DEMO_LOGINS.map((demo) => (
+              <button
+                key={demo.telegramId}
+                type="button"
+                className="tg-button-ios secondary"
+                style={{ height: 42, fontSize: 15 }}
+                disabled={loading}
+                onClick={() => void signInAsDemo(demo.telegramId, demo.name)}
+              >
+                Войти как {demo.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

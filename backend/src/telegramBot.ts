@@ -1,5 +1,5 @@
 import { Bot, InlineKeyboard } from 'grammy';
-import type { DatabaseSync } from 'node:sqlite';
+import type { Db } from './db.js';
 import crypto from 'node:crypto';
 
 export interface NotificationService {
@@ -14,7 +14,7 @@ export interface NotificationService {
 }
 
 export function createNotificationService(
-  db: DatabaseSync,
+  db: Db,
   botToken?: string,
   webAppUrl?: string,
 ): NotificationService {

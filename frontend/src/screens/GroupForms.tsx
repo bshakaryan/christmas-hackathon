@@ -283,6 +283,12 @@ const COVER_PRESETS = [
   },
 ];
 
+function todayInput() {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProps) {
   const { t } = useI18n();
   const [name, setName] = useState('');
@@ -309,6 +315,10 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
     e.preventDefault();
     if (!name.trim()) {
       setError('Введите название группы');
+      return;
+    }
+    if (giftDate < drawDate) {
+      setError(t('giftBeforeDraw'));
       return;
     }
 
@@ -521,6 +531,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
                 inputBg="#ffffff"
                 type="date"
                 value={drawDate}
+                min={todayInput()}
                 onChange={(e) => setDrawDate(e.target.value)}
                 required
               />
@@ -529,6 +540,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
                 inputBg="#ffffff"
                 type="date"
                 value={giftDate}
+                min={drawDate || todayInput()}
                 onChange={(e) => setGiftDate(e.target.value)}
                 required
               />

@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react';
+import { ChevronRight, Share2, X } from 'lucide-react';
+import { apiRequest } from '../../lib/api';
+import { useI18n, type TranslationKeys } from '../../lib/i18n';
+import { getTelegramWebApp, triggerHaptic } from '../../lib/telegram';
+import type { GroupWrappedStats } from '../../types';
+import { Confetti, Marquee } from './SantaWrapped';
+
+const AWARD_ICONS: Record<string, string> = {
+  sherlock: '🕵️',
+  disguise: '🥷',
+  fastest: '⚡',
+  chatty: '💬',
+  poet: '✍️',
+};
+
+interface GroupWrappedProps {
+  groupId: string;
+  groupName: string;
+  onClose: () => void;
+}
+
+export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps) {
+  const { t, tf } = useI18n();
+  const [stats, setStats] = useState<GroupWrappedStats | null>(null);
+  const [error, setError] = useState('');
+  const [slide, setSlide] = useState(0);
+
+  useEffect(() => {
+    apiRequest<GroupWrappedStats>(`/groups/${groupId}/summary`)
+      .then(setStats)
+      .catch((err) => setError((err as Error).message));
+  }, [groupId]);
+
+  const slides = stats ? (stats.awards.length ? 3 : 2) : 1;
+
+  function share() {
+    if (!stats) return;
+    triggerHaptic('light');
+    const text = tf('gwShareText', {
+      name: groupName,
+      gifts: stats.gifts,
+      messages: stats.messages,
+      solved: stats.solved,
+    });
+    const link = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/terricon_secret_santa_bot')}&text=${encodeURIComponent(text)}`;
+    const tg = getTelegramWebApp();
+    if (tg?.openTelegramLink) tg.openTelegramLink(link);
+    else window.open(link, '_blank');
+  }
+
+  function next() {
+    triggerHaptic('light');
+    if (slide < slides - 1) setSlide(slide + 1);
+    else onClose();
+  }
+
+  return (
+    <div className={`wrapped-overlay ${['red', 'cream', 'green'][slide]}`} role="dialog" aria-modal="true">
+      <div className="wrapped-bars">
+        {Array.from({ length: slides }, (_, i) => (
+          <span key={i} className={i <= slide ? 'done' : ''} />
+        ))}
+      </div>
+      <div className="wrapped-top">
+        <span>Group Wrapped</span>
+        <button type="button" className="wrapped-close" aria-label={t('close')} onClick={onClose}>
+          <X size={18} />
+        </button>
+      </div>
+
+      {!stats && <div className="wrapped-slide">{error || '🎄'}</div>}
+
+      {stats && slide === 0 && (
+        <>
+          <Confetti count={30} />
+          <div className="wrapped-slide" key="s0">
+            <Marquee className="strip">Group Wrapped ✦ {t('wrStrip')} ✦</Marquee>
+            <span className="wrapped-kicker">{tf('gwTitle', { name: groupName })}</span>
+            <div className="wrapped-stat">
+              <strong>{stats.received || stats.gifts}</strong>
+              <span>{t('gwGifts')}</span>
+            </div>
+            <div className="wrapped-stat">
+              <strong>{stats.messages}</strong>
+              <span>{t('gwMessages')}</span>
+            </div>
+            <div className="wrapped-stat">
+              <strong>{stats.letters}</strong>
+              <span>{t('gwLetters')}</span>
+            </div>
+            <button type="button" className="wrapped-btn" onClick={next}>
+              {t('wrNext')} <ChevronRight size={18} style={{ verticalAlign: 'middle' }} />
+            </button>
+          </div>
+        </>
+      )}
+
+      {stats && slide === 1 && (
+        <div className="wrapped-slide" key="s1">
+          <span className="wrapped-kicker">Detective mode</span>
+          <h2 className="wrapped-big" style={{ color: 'var(--xmas-red)' }}>
+            {t('wrStrip')}!
+          </h2>
+          <div className="wrapped-stat">
+            <strong>
+              {stats.solved}/{stats.played || stats.gifts}
+            </strong>
+            <span>{t('gwSolved')}</span>
+          </div>
+          <div className="wrapped-stat">
+            <strong>{stats.thanks}</strong>
+            <span>{t('gwThanks')}</span>
+          </div>
+          <button type="button" className="wrapped-btn" onClick={next}>
+            {slides > 2 ? t('wrNext') : t('wrDone')}
+          </button>
+          <button type="button" className="wrapped-btn ghost" onClick={share}>
+            <Share2 size={15} style={{ verticalAlign: 'middle' }} /> {t('gwShare')}
+          </button>
+        </div>
+      )}
+
+      {stats && slide === 2 && (
+        <div className="wrapped-slide" key="s2">
+          <span className="wrapped-kicker">🏆 {t('gwAwards')}</span>
+          {stats.awards.map((award) => (
+            <div key={award.code} className="wrapped-award">
+              <span style={{ fontSize: 28 }}>{AWARD_ICONS[award.code]}</span>
+              <div>
+                <div style={{ fontWeight: 700 }}>{award.people.map((p) => p.name).join(', ')}</div>
+                <div style={{ fontSize: 13, opacity: 0.85 }}>{t(`award_${award.code}` as TranslationKeys)}</div>
+              </div>
+            </div>
+          ))}
+          <button type="button" className="wrapped-btn" onClick={next}>
+            {t('wrDone')}
+          </button>
+          <button type="button" className="wrapped-btn ghost" onClick={share}>
+            <Share2 size={15} style={{ verticalAlign: 'middle' }} /> {t('gwShare')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

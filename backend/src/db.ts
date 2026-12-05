@@ -1,16 +1,43 @@
-import { DatabaseSync } from 'node:sqlite';
+import Database from 'libsql';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export function createDatabase(dbPath: string): DatabaseSync {
+export type Db = Database.Database;
+
+export interface RemoteSync {
+  url: string;
+  authToken: string;
+}
+
+// Без remote — обычный локальный файл SQLite (разработка, тесты).
+// С remote — embedded replica Turso: чтение из локального файла, запись уходит
+// в облако. Бесплатный Render стирает диск при деплое, а данные остаются в Turso
+// и заново скачиваются при старте.
+export function createDatabase(dbPath: string, remote?: RemoteSync): Db {
   if (dbPath !== ':memory:') {
     const dir = path.dirname(path.resolve(dbPath));
     fs.mkdirSync(dir, { recursive: true });
   }
 
-  const db = new DatabaseSync(dbPath);
-  db.exec('PRAGMA journal_mode = WAL;');
-  db.exec('PRAGMA foreign_keys = ON;');
+  let db: Db;
+  if (remote) {
+    const options = { syncUrl: remote.url, authToken: remote.authToken };
+    db = new Database(dbPath, options as Database.Options);
+    try {
+      db.sync();
+    } catch (err) {
+      throw new Error(`Не удалось синхронизироваться с Turso (${remote.url}): ${(err as Error).message}`);
+    }
+  } else {
+    db = new Database(dbPath);
+    db.exec('PRAGMA journal_mode = WAL;');
+  }
+  try {
+    db.exec('PRAGMA foreign_keys = ON;');
+  } catch (err) {
+    // на реплике Turso прагма может не примениться — каскады всё равно делаем руками (cleanup.ts)
+    console.warn('[db] foreign_keys:', (err as Error).message);
+  }
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -125,25 +152,96 @@ export function createDatabase(dbPath: string): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at);
   `);
 
-  // Additive migration: existing personal items stay private until explicitly shared.
+  migrate(db);
+  return db;
+}
+
+// Всё ниже добавлялось уже после первого деплоя, поэтому только
+// CREATE IF NOT EXISTS / ADD COLUMN — существующие данные не трогаем.
+function migrate(db: Db) {
+  addColumn(db, 'wishlist_items', 'image_url', "TEXT NOT NULL DEFAULT ''");
+  addColumn(db, 'wishlist_items', 'price', "TEXT NOT NULL DEFAULT ''");
+  addColumn(db, 'group_members', 'avoid_note', 'TEXT');
+  addColumn(db, 'assignments', 'santa_letter', 'TEXT');
+
   db.exec(`
+    -- какие позиции личного вишлиста видны в конкретной группе
     CREATE TABLE IF NOT EXISTS group_wishlist_items (
       group_id TEXT NOT NULL,
       item_id TEXT NOT NULL,
-      user_id TEXT NOT NULL,
+      added_at TEXT NOT NULL,
       PRIMARY KEY (group_id, item_id),
-      FOREIGN KEY (group_id, user_id) REFERENCES group_members(group_id, user_id) ON DELETE CASCADE,
+      FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
       FOREIGN KEY (item_id) REFERENCES wishlist_items(id) ON DELETE CASCADE
     );
-    CREATE INDEX IF NOT EXISTS idx_group_wishlist_user ON group_wishlist_items(user_id);
-    CREATE TABLE IF NOT EXISTS group_avoid_notes (
+
+    CREATE TABLE IF NOT EXISTS santa_facts (
       group_id TEXT NOT NULL,
       user_id TEXT NOT NULL,
-      avoid_note TEXT NOT NULL DEFAULT '',
+      fact1 TEXT NOT NULL DEFAULT '',
+      fact2 TEXT NOT NULL DEFAULT '',
+      fact3 TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL,
       PRIMARY KEY (group_id, user_id),
-      FOREIGN KEY (group_id, user_id) REFERENCES group_members(group_id, user_id) ON DELETE CASCADE
+      FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
-  `);
 
-  return db;
+    -- прогресс игры «угадай Санту» у получателя
+    CREATE TABLE IF NOT EXISTS santa_guesses (
+      group_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      guesses TEXT NOT NULL DEFAULT '[]',
+      solved INTEGER NOT NULL DEFAULT 0,
+      finished_at TEXT,
+      PRIMARY KEY (group_id, user_id),
+      FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS group_invites (
+      id TEXT PRIMARY KEY,
+      group_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      contact TEXT NOT NULL,
+      joined_user_id TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE (group_id, contact),
+      FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
+      FOREIGN KEY (joined_user_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS gift_pools (
+      id TEXT PRIMARY KEY,
+      group_id TEXT NOT NULL,
+      created_by TEXT NOT NULL,
+      title TEXT NOT NULL,
+      target_amount INTEGER NOT NULL,
+      hidden_from TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS pool_contributions (
+      pool_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      paid INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (pool_id, user_id),
+      FOREIGN KEY (pool_id) REFERENCES gift_pools(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_group_wishlist_item ON group_wishlist_items(item_id);
+    CREATE INDEX IF NOT EXISTS idx_pools_group ON gift_pools(group_id);
+  `);
+}
+
+function addColumn(db: Db, table: string, column: string, ddl: string) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!columns.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+  }
 }

@@ -341,3 +341,31 @@ export function DraggableBottomSheet({
     </div>
   );
 }
+
+interface ConfirmSheetProps {
+  open: boolean;
+  title: string;
+  text?: string;
+  confirmLabel: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+export function ConfirmSheet({ open, title, text, confirmLabel, busy, onConfirm, onClose }: ConfirmSheetProps) {
+  const { t } = useI18n();
+  return (
+    <DraggableBottomSheet open={open} onClose={onClose} ariaLabel={title}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 0 4px', textAlign: 'center' }}>
+        <h3 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>{title}</h3>
+        {text && <p style={{ margin: 0, fontSize: 15, color: 'var(--hint_color)' }}>{text}</p>}
+        <button type="button" className="tg-button-ios danger" disabled={busy} onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+        <button type="button" className="tg-button-ios secondary" disabled={busy} onClick={onClose}>
+          {t('cancel')}
+        </button>
+      </div>
+    </DraggableBottomSheet>
+  );
+}

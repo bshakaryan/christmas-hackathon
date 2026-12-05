@@ -2,24 +2,34 @@ services:
   - type: web
     name: secret-santa-miniapp
     runtime: node
-    plan: starter
+    plan: free
+    # ближе всего к базе Turso (aws-eu-central-1), запись быстрее
+    region: frankfurt
     buildCommand: npm install && npm install --prefix backend && npm install --prefix frontend && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      # Бесплатный Render стирает диск при каждом деплое, поэтому данные живут
+      # в Turso, а здесь только локальная реплика.
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: BOT_TOKEN
         sync: false
+      - key: WEBAPP_URL
+        sync: false
       - key: ALLOW_DEV_AUTH
         value: "false"
-      - key: NODE_ENV
-        value: production
-      - key: DB_PATH
-        value: /var/data/secret-santa.db
-    disk:
-      name: secret-santa-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        value: gpt-4o-mini

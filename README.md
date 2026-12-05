@@ -5,9 +5,11 @@
 ## Возможности
 
 ### Основной функционал (MVP)
-- **Регистрация и вход**: через Telegram Mini App (`initData` HMAC-SHA256) либо по номеру телефона / email и паролю (солёный `scrypt`), профиль с именем и загрузкой аватара.
+- **Регистрация и вход**: через Telegram Mini App (`initData` проверяется по HMAC-SHA256), профиль с именем и загрузкой аватара.
 - **Группы**: создание с названием, обложкой, бюджетом (`₸`, `₽`, `$`, `€`), датами жеребьёвки и вручения; вступление по 6-значному коду или ссылке-приглашению; участие в нескольких группах.
-- **Вишлист**: позиции с названием, размером, комментарием и ссылкой на товар + отдельный блок **«Что точно не дарить»**.
+- **Вишлист**: позиции с названием, размером, комментарием, ценой и ссылкой на товар + отдельный блок **«Что точно не дарить»**.
+- **Вишлист для каждой группы**: личный вишлист по умолчанию приватный. В каждой группе участник сам отмечает, какие подарки увидит Санта (семье — одно, коллегам — другое), и может задать отдельное «что не дарить» для группы.
+- **Удаление участника** организатором — только до жеребьёвки, вместе с его исключениями и связями в группе. Аккаунт и личный вишлист остаются.
 - **Серверная жеребьёвка с исключениями**:
   - каждый дарит ровно одному и получает ровно от одного, никто не дарит себе;
   - организатор задаёт пары-исключения (семья / пара);
@@ -18,24 +20,27 @@
 - **Статусы и прогресс**: «подарок куплен» и «подарок получен», агрегированный прогресс группы для организатора без имён пар.
 - **Уведомления**: лента уведомлений в приложении + отправка сообщений через Telegram Bot (`grammy`).
 - **Удаление аккаунта**: полное удаление/анонимизация персональных данных (`DELETE /api/auth/me`).
+- **Раскрытие только в день вручения**: сервер не даст организатору открыть пары раньше даты вручения.
 
-### Бонусные функции
+### Наша фишка — Santa Wrapped
+- **Три секретных факта**: при вступлении каждый пишет о себе три необычных факта. Это подсказки для его получателя.
+- **Секретное письмо**: Санта пишет письмо получателю, оно откроется только после раскрытия.
+- **Santa Wrapped**: в день вручения получатель проходит stories в стиле Spotify Wrapped — подсказка за подсказкой пытается угадать своего Санту (3 попытки), потом анимированное раскрытие с конфетти и письмо. Подсказки и имя Санты сервер отдаёт по одной, подсмотреть ответ через API нельзя. Пока человек не сыграл, общий список пар ему не показывается — иначе спойлер.
+- **Анимации Santa Wrapped**: бегущая строка «It's timeeee» на снежном фоне, подсказки на листках из блокнота, полароиды подозреваемых, штамп «Мимо!», раскрытие-постер с конфетти, конверт, из которого выезжает письмо, и текст, который «пишется» рукописным шрифтом. Фоном играет «Jingle Bells» (1857 г., общественное достояние), синтезированная через Web Audio — без аудиофайлов, с кнопкой выключения.
+- **Group Wrapped и награды**: итоги группы (подарки, анонимные сообщения, сколько угадали своего Санту) и шуточные награды — «Шерлок Холмс», «Мастер маскировки», «Санта на максималках» и др.
+
+### Бонусные функции из ТЗ
 - **Telegram Mini App + Telegram Bot** (`/start` с WebApp-кнопкой и deep-link `startapp` для входа в группу).
-- **Раскрытие пар** в день вручения с анимацией, списком пар и формой благодарности с фото подарка.
+- **Раскрытие пар** в день вручения с анимацией (Santa Wrapped) и благодарность с фото подарка.
+- **Elf AI** — идеи подарка по вишлисту, бюджету и «что не дарить» получателя. В модель не уходит имя получателя и его приватные позиции. Работает с любым OpenAI-совместимым API (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`).
+- **Товар по ссылке** — вставляешь ссылку, сервер подтягивает название, фото и цену (Open Graph / JSON-LD). Защита от SSRF: только http(s), запрет приватных IP прямо в момент соединения, свои редиректы, таймаут и лимит размера.
+- **Групповая складчина** — сбор на крупный подарок: цель, кто сколько обещал и перевёл (без реальных платежей). Сбор «для Боба» скрыт от самого Боба, имена вкладчиков и автора не показываются.
+- **Корпоративный режим** — импорт CSV со списком сотрудников (имя + email или @ник в Telegram). Аккаунты за людей не создаются: организатор видит, кто из списка уже вступил по коду. Жеребьёвка протестирована на 60 участниках.
+- **Локализация RU / KZ / EN** — все экраны групп, вишлиста и новых функций.
 
 ## Стек
-- **Frontend**: React 19, TypeScript, Vite, Telegram WebApp API, Lucide Icons
-- **Backend**: Node.js, Express 5, TypeScript, SQLite (`node:sqlite`), `grammy`, `jsonwebtoken`, `zod`
-
-## Production database
-
-The original Render free service wrote SQLite to `backend/data/secret-santa.db` on an ephemeral filesystem. Render removes that file on restart or deploy. The Blueprint now uses a paid web service with a 1 GB persistent disk at `/var/data` and sets `DB_PATH=/var/data/secret-santa.db`. Production startup requires an absolute `DB_PATH` and `JWT_SECRET`. Demo data is seeded only outside production. Schema changes use `CREATE TABLE IF NOT EXISTS`; existing rows are never reset.
-
-**Before applying the Blueprint to an existing service:** copy the current SQLite database from the *running* service, if it is accessible. Render Free has no Shell/SSH, and changing the plan triggers a deploy that can discard its temporary database. Do not make that change until a backup or recovery path is confirmed. Use SQLite's `VACUUM INTO` or an equivalent consistent backup, and keep it outside the repository. Check `PRAGMA integrity_check` and row counts for `users`, `groups`, `group_members`, `wishlist_items`, `assignments`, `anonymous_messages`, and gift status columns (`bought_at`, `received_at`). Pause writes during the cutover. Restore the backup to `/var/data/secret-santa.db` before accepting traffic, then check the counts and `PRAGMA foreign_key_check`. A database already lost in an earlier free-tier deploy cannot be recovered from this repository. SQLite's `*.db`, `*.db-wal`, and `*.db-shm` files and credentials are ignored by Git. See [MVP checkpoint and Render steps](docs/mvp-checkpoint.md).
-
-After deployment, create a test group with a wish and message, perform a draw and mark a gift status, restart or redeploy the service, and verify the same records and statuses. This live check requires access to the Render service and has not been run locally. Maintain separate off-service backups: a persistent disk protects against redeploys, but it is not a substitute for backups.
-
-At current listed prices, the Render starter service is about **$7/month** plus **$0.25/month** for 1 GB of disk. [Render pricing](https://render.com/pricing) and [disk limitations](https://render.com/docs/disks) should be checked before purchase. The disk permits one service instance and causes a short interruption during deploys. An external PostgreSQL database is an alternative: [Neon Free](https://neon.com/pricing) currently offers 1 GB per project with compute limits, while [Supabase Free](https://supabase.com/pricing) offers 500 MB and pauses after inactivity; Supabase Pro starts at $25/month. PostgreSQL would require replacing `node:sqlite` queries, transactions and migrations with a PostgreSQL driver, translating the schema, and validating a full data export/import and rollback. For this MVP, the Render disk is the smaller and safer change. Do not switch engines until the existing database is backed up and a tested migration plan is ready.
+- **Frontend**: React 19, TypeScript, Vite, Telegram WebApp API, Lucide Icons, шрифты Inter / Unbounded / Caveat (локально через Fontsource)
+- **Backend**: Node.js, Express 5, TypeScript, SQLite / Turso (`libsql`), `grammy`, `jsonwebtoken`, `zod`
 
 ## Быстрый старт
 
@@ -60,13 +65,13 @@ At current listed prices, the Render starter service is about **$7/month** plus 
    ```bash
    npm run dev
    ```
-   При первом запуске бэкенда автоматически создаётся тестовая группа **Astana IT University** (код входа **`AITU26`**) с 4 участниками и заполненными вишлистами (пароль для всех: `password123`):
+   При первом локальном запуске бэкенда автоматически создаётся тестовая группа **Astana IT University** (код входа **`AITU26`**) с 4 участниками и заполненными вишлистами (пароль для всех: `password123`):
    - `alina@santa.test` — Алина (Организатор)
    - `kirill@santa.test` — Кирилл Стрельцов
    - `diana@santa.test` — Диана
    - `timur@santa.test` — Тимур
 
-   Также можно запустить сид отдельно: `npm --prefix backend run seed`.
+   Также можно запустить сид отдельно: `npm --prefix backend run seed`. В production демо-группа не создаётся (включается через `SEED_DEMO=true`).
 
 5. Продакшн-сборка и запуск единым сервером:
    ```bash
@@ -74,3 +79,34 @@ At current listed prices, the Render starter service is about **$7/month** plus 
    npm --prefix backend run build
    npm --prefix backend start
    ```
+
+## Деплой на Render (бесплатно) и почему пропадали группы
+
+Сервис на бесплатном плане Render, а SQLite лежал в `backend/data/` — на временной файловой системе. При каждом деплое, перезапуске или «засыпании» сервиса файл стирался, поэтому пропадали группы.
+
+Теперь база живёт в **Turso** — облачном SQLite с бесплатным тарифом. Сервер работает через `libsql` в режиме embedded replica: чтение идёт из локального файла, запись уходит в Turso. Если Render сотрёт диск, при следующем старте реплика заново скачается из облака. Локально и в тестах Turso не нужен — используется обычный файл SQLite.
+
+Каскадное удаление (`ON DELETE CASCADE`) мы не используем как единственную защиту: связанные записи удаляются явно (`backend/src/cleanup.ts`), тесты проходят и с выключенными `foreign_keys`.
+
+Настройка:
+1. На turso.tech создать базу и токен (`turso db create ...`, `turso db tokens create ...`).
+2. В Render → Environment добавить `TURSO_DATABASE_URL` (`libsql://...turso.io`) и `TURSO_AUTH_TOKEN`, а также `NODE_ENV=production`, `JWT_SECRET` (длинная случайная строка), `BOT_TOKEN`, `WEBAPP_URL`.
+3. Deploy. Проверка: создать группу → Manual Deploy ещё раз → группа на месте.
+4. Демо-группу AITU26 в облачную базу можно залить один раз: `TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... npm --prefix backend run seed` (или запустить сервис с `SEED_DEMO=true`).
+
+Токен Turso — секрет: только в переменных окружения, никогда в репозитории.
+
+В production сервер не стартует без `JWT_SECRET` (минимум 32 символа) и без настроек Turso, а тестовый вход без подписи Telegram выключен.
+
+## Переменные окружения
+
+| Переменная | Зачем |
+|---|---|
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | облачная база, обязательны в production |
+| `JWT_SECRET` | подпись токенов, обязательна в production |
+| `DB_PATH` | путь к локальному файлу базы (или к реплике Turso) |
+| `BOT_TOKEN`, `WEBAPP_URL` | Telegram-бот, уведомления и Mini App |
+| `ALLOW_DEV_AUTH` | вход без подписи Telegram (только для локальной разработки) |
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Elf AI; без ключа кнопка честно говорит, что ИИ не подключён |
+| `ALLOW_EARLY_REVEAL` | только для демо: разрешить раскрытие пар раньше дня вручения |
+| `SEED_DEMO` | создать демо-группу AITU26 |

@@ -1,0 +1,543 @@
+0 verbose cli C:\Users\Dilnaz\AppData\Local\fnm_multishells\13360_1796502470710\node.exe C:\Users\Dilnaz\AppData\Local\fnm_multishells\13360_1796502470710\node_modules\npm\bin\npm-cli.js
+1 info using npm@10.9.2
+2 info using node@v22.14.0
+3 silly config load:file:C:\Users\Dilnaz\AppData\Roaming\fnm\node-versions\v22.14.0\installation\node_modules\npm\npmrc
+4 silly config load:file:C:\Users\Dilnaz\christmas-hackathon\frontend\.npmrc
+5 silly config load:file:C:\Users\Dilnaz\.npmrc
+6 silly config load:file:C:\Users\Dilnaz\christmas-hackathon\frontend\etc\npmrc
+7 verbose title npm ci
+8 verbose argv "ci" "--prefix" "frontend" "--ignore-scripts" "--no-audit" "--no-fund"
+9 verbose logfile logs-max:10 dir:C:\Users\Dilnaz\christmas-hackathon\.npm-cache\_logs\2026-12-05T20_53_52_113Z-
+10 verbose logfile C:\Users\Dilnaz\christmas-hackathon\.npm-cache\_logs\2026-12-05T20_53_52_113Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+13 silly idealTree buildDeps
+14 silly reify moves {}
+15 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\fsevents
+16 silly reify mark deleted [
+16 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\fsevents'
+16 silly reify ]
+17 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-win32-ia32-msvc
+18 silly reify mark deleted [
+18 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-win32-ia32-msvc'
+18 silly reify ]
+19 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-win32-arm64-msvc
+20 silly reify mark deleted [
+20 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-win32-arm64-msvc'
+20 silly reify ]
+21 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-openharmony-arm64
+22 silly reify mark deleted [
+22 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-openharmony-arm64'
+22 silly reify ]
+23 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-openbsd-x64
+24 silly reify mark deleted [
+24 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-openbsd-x64'
+24 silly reify ]
+25 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-x64-musl
+26 silly reify mark deleted [
+26 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-x64-musl'
+26 silly reify ]
+27 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-x64-gnu
+28 silly reify mark deleted [
+28 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-x64-gnu'
+28 silly reify ]
+29 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-s390x-gnu
+30 silly reify mark deleted [
+30 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-s390x-gnu'
+30 silly reify ]
+31 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-riscv64-musl
+32 silly reify mark deleted [
+32 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-riscv64-musl'
+32 silly reify ]
+33 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-riscv64-gnu
+34 silly reify mark deleted [
+34 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-riscv64-gnu'
+34 silly reify ]
+35 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-ppc64-musl
+36 silly reify mark deleted [
+36 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-ppc64-musl'
+36 silly reify ]
+37 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-ppc64-gnu
+38 silly reify mark deleted [
+38 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-ppc64-gnu'
+38 silly reify ]
+39 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-loong64-musl
+40 silly reify mark deleted [
+40 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-loong64-musl'
+40 silly reify ]
+41 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-loong64-gnu
+42 silly reify mark deleted [
+42 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-loong64-gnu'
+42 silly reify ]
+43 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-arm64-musl
+44 silly reify mark deleted [
+44 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-arm64-musl'
+44 silly reify ]
+45 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-arm64-gnu
+46 silly reify mark deleted [
+46 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-arm64-gnu'
+46 silly reify ]
+47 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-arm-musleabihf
+48 silly reify mark deleted [
+48 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-arm-musleabihf'
+48 silly reify ]
+49 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-linux-arm-gnueabihf
+50 silly reify mark deleted [
+50 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-linux-arm-gnueabihf'
+50 silly reify ]
+51 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-freebsd-x64
+52 silly reify mark deleted [
+52 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-freebsd-x64'
+52 silly reify ]
+53 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-freebsd-arm64
+54 silly reify mark deleted [
+54 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-freebsd-arm64'
+54 silly reify ]
+55 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-darwin-x64
+56 silly reify mark deleted [
+56 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-darwin-x64'
+56 silly reify ]
+57 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-darwin-arm64
+58 silly reify mark deleted [
+58 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-darwin-arm64'
+58 silly reify ]
+59 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-android-x64
+60 silly reify mark deleted [
+60 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-android-x64'
+60 silly reify ]
+61 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-android-arm64
+62 silly reify mark deleted [
+62 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-android-arm64'
+62 silly reify ]
+63 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@rollup\rollup-android-arm-eabi
+64 silly reify mark deleted [
+64 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@rollup\\rollup-android-arm-eabi'
+64 silly reify ]
+65 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\win32-ia32
+66 silly reify mark deleted [
+66 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\win32-ia32'
+66 silly reify ]
+67 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\win32-arm64
+68 silly reify mark deleted [
+68 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\win32-arm64'
+68 silly reify ]
+69 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\sunos-x64
+70 silly reify mark deleted [
+70 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\sunos-x64'
+70 silly reify ]
+71 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\openharmony-arm64
+72 silly reify mark deleted [
+72 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\openharmony-arm64'
+72 silly reify ]
+73 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\openbsd-x64
+74 silly reify mark deleted [
+74 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\openbsd-x64'
+74 silly reify ]
+75 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\openbsd-arm64
+76 silly reify mark deleted [
+76 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\openbsd-arm64'
+76 silly reify ]
+77 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\netbsd-x64
+78 silly reify mark deleted [
+78 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\netbsd-x64'
+78 silly reify ]
+79 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\netbsd-arm64
+80 silly reify mark deleted [
+80 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\netbsd-arm64'
+80 silly reify ]
+81 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-x64
+82 silly reify mark deleted [
+82 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-x64'
+82 silly reify ]
+83 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-s390x
+84 silly reify mark deleted [
+84 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-s390x'
+84 silly reify ]
+85 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-riscv64
+86 silly reify mark deleted [
+86 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-riscv64'
+86 silly reify ]
+87 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-ppc64
+88 silly reify mark deleted [
+88 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-ppc64'
+88 silly reify ]
+89 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-mips64el
+90 silly reify mark deleted [
+90 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-mips64el'
+90 silly reify ]
+91 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-loong64
+92 silly reify mark deleted [
+92 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-loong64'
+92 silly reify ]
+93 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-ia32
+94 silly reify mark deleted [
+94 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-ia32'
+94 silly reify ]
+95 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-arm64
+96 silly reify mark deleted [
+96 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-arm64'
+96 silly reify ]
+97 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\linux-arm
+98 silly reify mark deleted [
+98 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\linux-arm'
+98 silly reify ]
+99 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\freebsd-x64
+100 silly reify mark deleted [
+100 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\freebsd-x64'
+100 silly reify ]
+101 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\freebsd-arm64
+102 silly reify mark deleted [
+102 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\freebsd-arm64'
+102 silly reify ]
+103 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\darwin-x64
+104 silly reify mark deleted [
+104 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\darwin-x64'
+104 silly reify ]
+105 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\darwin-arm64
+106 silly reify mark deleted [
+106 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\darwin-arm64'
+106 silly reify ]
+107 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\android-x64
+108 silly reify mark deleted [
+108 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\android-x64'
+108 silly reify ]
+109 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\android-arm64
+110 silly reify mark deleted [
+110 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\android-arm64'
+110 silly reify ]
+111 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\android-arm
+112 silly reify mark deleted [
+112 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\android-arm'
+112 silly reify ]
+113 verbose reify failed optional dependency C:\Users\Dilnaz\christmas-hackathon\frontend\node_modules\@esbuild\aix-ppc64
+114 silly reify mark deleted [
+114 silly reify   'C:\\Users\\Dilnaz\\christmas-hackathon\\frontend\\node_modules\\@esbuild\\aix-ppc64'
+114 silly reify ]
+115 http cache update-browserslist-db@https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.4.0.tgz 1ms (cache hit)
+116 http cache typescript@https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz 0ms (cache hit)
+117 http cache vite@https://registry.npmjs.org/vite/-/vite-6.4.6.tgz 0ms (cache hit)
+118 http cache yallist@https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz 0ms (cache hit)
+119 http cache tinyglobby@https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz 0ms (cache hit)
+120 http cache semver@https://registry.npmjs.org/semver/-/semver-6.3.2.tgz 0ms (cache hit)
+121 http cache source-map-js@https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz 0ms (cache hit)
+122 http cache rollup@https://registry.npmjs.org/rollup/-/rollup-4.70.0.tgz 0ms (cache hit)
+123 http cache scheduler@https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz 0ms (cache hit)
+124 http cache react-dom@https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz 0ms (cache hit)
+125 http cache react-refresh@https://registry.npmjs.org/react-refresh/-/react-refresh-0.17.0.tgz 0ms (cache hit)
+126 http cache react@https://registry.npmjs.org/react/-/react-19.3.1.tgz 0ms (cache hit)
+127 http cache postcss@https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz 0ms (cache hit)
+128 http cache picomatch@https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz 0ms (cache hit)
+129 http cache nanoid@https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz 0ms (cache hit)
+130 http cache picocolors@https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz 1ms (cache hit)
+131 http cache node-releases@https://registry.npmjs.org/node-releases/-/node-releases-2.0.67.tgz 0ms (cache hit)
+132 http cache lucide-react@https://registry.npmjs.org/lucide-react/-/lucide-react-0.475.0.tgz 0ms (cache hit)
+133 http cache ms@https://registry.npmjs.org/ms/-/ms-2.1.3.tgz 0ms (cache hit)
+134 http cache jsesc@https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz 0ms (cache hit)
+135 http cache lru-cache@https://registry.npmjs.org/lru-cache/-/lru-cache-5.1.1.tgz 0ms (cache hit)
+136 http cache gensync@https://registry.npmjs.org/gensync/-/gensync-1.0.0-beta.2.tgz 0ms (cache hit)
+137 http cache js-tokens@https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz 0ms (cache hit)
+138 http cache fdir@https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz 0ms (cache hit)
+139 http cache escalade@https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz 0ms (cache hit)
+140 http cache electron-to-chromium@https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.501.tgz 0ms (cache hit)
+141 http cache esbuild@https://registry.npmjs.org/esbuild/-/esbuild-0.25.12.tgz 0ms (cache hit)
+142 http cache debug@https://registry.npmjs.org/debug/-/debug-4.4.3.tgz 0ms (cache hit)
+143 http cache csstype@https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz 0ms (cache hit)
+144 http cache convert-source-map@https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz 0ms (cache hit)
+145 http cache caniuse-lite@https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001830.tgz 0ms (cache hit)
+146 http cache json5@https://registry.npmjs.org/json5/-/json5-2.2.3.tgz 0ms (cache hit)
+147 http cache browserslist@https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz 0ms (cache hit)
+148 http cache @vitejs/plugin-react@https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-4.7.0.tgz 0ms (cache hit)
+149 http cache baseline-browser-mapping@https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.42.tgz 0ms (cache hit)
+150 http cache @types/react-dom@https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz 0ms (cache hit)
+151 http cache @types/react@https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz 0ms (cache hit)
+152 http cache @types/estree@https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz 0ms (cache hit)
+153 http cache @types/babel__traverse@https://registry.npmjs.org/@types/babel__traverse/-/babel__traverse-7.28.0.tgz 0ms (cache hit)
+154 http cache @types/babel__template@https://registry.npmjs.org/@types/babel__template/-/babel__template-7.4.4.tgz 0ms (cache hit)
+155 http cache @types/babel__core@https://registry.npmjs.org/@types/babel__core/-/babel__core-7.20.5.tgz 0ms (cache hit)
+156 http cache @types/babel__generator@https://registry.npmjs.org/@types/babel__generator/-/babel__generator-7.27.0.tgz 0ms (cache hit)
+157 http cache @rollup/rollup-win32-x64-gnu@https://registry.npmjs.org/@rollup/rollup-win32-x64-gnu/-/rollup-win32-x64-gnu-4.70.0.tgz 0ms (cache hit)
+158 http cache @rollup/rollup-win32-x64-msvc@https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.70.0.tgz 0ms (cache hit)
+159 http cache @rolldown/pluginutils@https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.0.0-beta.27.tgz 0ms (cache hit)
+160 http cache @jridgewell/trace-mapping@https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz 0ms (cache hit)
+161 http cache @jridgewell/sourcemap-codec@https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz 0ms (cache hit)
+162 http cache @jridgewell/remapping@https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz 0ms (cache hit)
+163 http cache @esbuild/win32-x64@https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.25.12.tgz 0ms (cache hit)
+164 http cache @jridgewell/gen-mapping@https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz 0ms (cache hit)
+165 http cache @babel/types@https://registry.npmjs.org/@babel/types/-/types-7.29.17.tgz 0ms (cache hit)
+166 http cache @babel/traverse@https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.17.tgz 0ms (cache hit)
+167 http cache @jridgewell/resolve-uri@https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz 0ms (cache hit)
+168 http cache @babel/template@https://registry.npmjs.org/@babel/template/-/template-7.29.17.tgz 0ms (cache hit)
+169 http cache @babel/plugin-transform-react-jsx-self@https://registry.npmjs.org/@babel/plugin-transform-react-jsx-self/-/plugin-transform-react-jsx-self-7.29.7.tgz 0ms (cache hit)
+170 http cache @babel/plugin-transform-react-jsx-source@https://registry.npmjs.org/@babel/plugin-transform-react-jsx-source/-/plugin-transform-react-jsx-source-7.29.7.tgz 0ms (cache hit)
+171 http cache @babel/helpers@https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.17.tgz 0ms (cache hit)
+172 http cache @babel/helper-validator-option@https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.17.tgz 0ms (cache hit)
+173 http cache @babel/helper-validator-identifier@https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.17.tgz 0ms (cache hit)
+174 http cache @babel/helper-string-parser@https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.17.tgz 0ms (cache hit)
+175 http cache @babel/helper-module-transforms@https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.17.tgz 0ms (cache hit)
+176 http cache @babel/parser@https://registry.npmjs.org/@babel/parser/-/parser-7.29.17.tgz 0ms (cache hit)
+177 http cache @babel/helper-plugin-utils@https://registry.npmjs.org/@babel/helper-plugin-utils/-/helper-plugin-utils-7.29.17.tgz 0ms (cache hit)
+178 http cache @babel/generator@https://registry.npmjs.org/@babel/generator/-/generator-7.29.17.tgz 0ms (cache hit)
+179 http cache @babel/helper-globals@https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-7.29.17.tgz 0ms (cache hit)
+180 http cache @babel/helper-compilation-targets@https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.17.tgz 0ms (cache hit)
+181 http cache @babel/core@https://registry.npmjs.org/@babel/core/-/core-7.29.17.tgz 0ms (cache hit)
+182 http cache @babel/compat-data@https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.17.tgz 0ms (cache hit)
+183 http cache @babel/code-frame@https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.17.tgz 0ms (cache hit)
+184 http cache @babel/helper-module-imports@https://registry.npmjs.org/@babel/helper-module-imports/-/helper-module-imports-7.29.17.tgz 0ms (cache hit)
+185 silly tarball no local data for update-browserslist-db@https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.4.0.tgz. Extracting by manifest.
+186 silly tarball no local data for vite@https://registry.npmjs.org/vite/-/vite-6.4.6.tgz. Extracting by manifest.
+187 silly tarball no local data for yallist@https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz. Extracting by manifest.
+188 silly tarball no local data for tinyglobby@https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz. Extracting by manifest.
+189 silly tarball no local data for semver@https://registry.npmjs.org/semver/-/semver-6.3.2.tgz. Extracting by manifest.
+190 silly tarball no local data for source-map-js@https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz. Extracting by manifest.
+191 silly tarball no local data for rollup@https://registry.npmjs.org/rollup/-/rollup-4.70.0.tgz. Extracting by manifest.
+192 silly tarball no local data for scheduler@https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz. Extracting by manifest.
+193 silly tarball no local data for react-dom@https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz. Extracting by manifest.
+194 silly tarball no local data for react-refresh@https://registry.npmjs.org/react-refresh/-/react-refresh-0.17.0.tgz. Extracting by manifest.
+195 silly tarball no local data for react@https://registry.npmjs.org/react/-/react-19.3.1.tgz. Extracting by manifest.
+196 silly tarball no local data for postcss@https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz. Extracting by manifest.
+197 silly tarball no local data for picomatch@https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz. Extracting by manifest.
+198 silly tarball no local data for nanoid@https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz. Extracting by manifest.
+199 silly tarball no local data for picocolors@https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz. Extracting by manifest.
+200 silly tarball no local data for node-releases@https://registry.npmjs.org/node-releases/-/node-releases-2.0.67.tgz. Extracting by manifest.
+201 silly tarball no local data for lucide-react@https://registry.npmjs.org/lucide-react/-/lucide-react-0.475.0.tgz. Extracting by manifest.
+202 silly tarball no local data for jsesc@https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz. Extracting by manifest.
+203 silly tarball no local data for lru-cache@https://registry.npmjs.org/lru-cache/-/lru-cache-5.1.1.tgz. Extracting by manifest.
+204 silly tarball no local data for gensync@https://registry.npmjs.org/gensync/-/gensync-1.0.0-beta.2.tgz. Extracting by manifest.
+205 silly tarball no local data for js-tokens@https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz. Extracting by manifest.
+206 silly tarball no local data for fdir@https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz. Extracting by manifest.
+207 silly tarball no local data for electron-to-chromium@https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.501.tgz. Extracting by manifest.
+208 silly tarball no local data for esbuild@https://registry.npmjs.org/esbuild/-/esbuild-0.25.12.tgz. Extracting by manifest.
+209 silly tarball no local data for csstype@https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz. Extracting by manifest.
+210 silly tarball no local data for convert-source-map@https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz. Extracting by manifest.
+211 silly tarball no local data for caniuse-lite@https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001830.tgz. Extracting by manifest.
+212 silly tarball no local data for json5@https://registry.npmjs.org/json5/-/json5-2.2.3.tgz. Extracting by manifest.
+213 silly tarball no local data for browserslist@https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz. Extracting by manifest.
+214 silly tarball no local data for @vitejs/plugin-react@https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-4.7.0.tgz. Extracting by manifest.
+215 silly tarball no local data for baseline-browser-mapping@https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.42.tgz. Extracting by manifest.
+216 silly tarball no local data for @types/react-dom@https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz. Extracting by manifest.
+217 silly tarball no local data for @types/react@https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz. Extracting by manifest.
+218 silly tarball no local data for @types/estree@https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz. Extracting by manifest.
+219 silly tarball no local data for @types/babel__traverse@https://registry.npmjs.org/@types/babel__traverse/-/babel__traverse-7.28.0.tgz. Extracting by manifest.
+220 silly tarball no local data for @types/babel__template@https://registry.npmjs.org/@types/babel__template/-/babel__template-7.4.4.tgz. Extracting by manifest.
+221 silly tarball no local data for @types/babel__core@https://registry.npmjs.org/@types/babel__core/-/babel__core-7.20.5.tgz. Extracting by manifest.
+222 silly tarball no local data for @types/babel__generator@https://registry.npmjs.org/@types/babel__generator/-/babel__generator-7.27.0.tgz. Extracting by manifest.
+223 silly tarball no local data for @rollup/rollup-win32-x64-gnu@https://registry.npmjs.org/@rollup/rollup-win32-x64-gnu/-/rollup-win32-x64-gnu-4.70.0.tgz. Extracting by manifest.
+224 silly tarball no local data for @rollup/rollup-win32-x64-msvc@https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.70.0.tgz. Extracting by manifest.
+225 silly tarball no local data for @rolldown/pluginutils@https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.0.0-beta.27.tgz. Extracting by manifest.
+226 silly tarball no local data for @jridgewell/trace-mapping@https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz. Extracting by manifest.
+227 silly tarball no local data for @jridgewell/sourcemap-codec@https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz. Extracting by manifest.
+228 silly tarball no local data for @jridgewell/remapping@https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz. Extracting by manifest.
+229 silly tarball no local data for @esbuild/win32-x64@https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.25.12.tgz. Extracting by manifest.
+230 silly tarball no local data for @jridgewell/gen-mapping@https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz. Extracting by manifest.
+231 silly tarball no local data for @babel/types@https://registry.npmjs.org/@babel/types/-/types-7.29.17.tgz. Extracting by manifest.
+232 silly tarball no local data for @babel/traverse@https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.17.tgz. Extracting by manifest.
+233 silly tarball no local data for @jridgewell/resolve-uri@https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz. Extracting by manifest.
+234 silly tarball no local data for @babel/template@https://registry.npmjs.org/@babel/template/-/template-7.29.17.tgz. Extracting by manifest.
+235 silly tarball no local data for @babel/plugin-transform-react-jsx-self@https://registry.npmjs.org/@babel/plugin-transform-react-jsx-self/-/plugin-transform-react-jsx-self-7.29.7.tgz. Extracting by manifest.
+236 silly tarball no local data for @babel/plugin-transform-react-jsx-source@https://registry.npmjs.org/@babel/plugin-transform-react-jsx-source/-/plugin-transform-react-jsx-source-7.29.7.tgz. Extracting by manifest.
+237 silly tarball no local data for @babel/helpers@https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.17.tgz. Extracting by manifest.
+238 silly tarball no local data for @babel/helper-validator-option@https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.17.tgz. Extracting by manifest.
+239 silly tarball no local data for @babel/helper-validator-identifier@https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.17.tgz. Extracting by manifest.
+240 silly tarball no local data for @babel/helper-string-parser@https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.17.tgz. Extracting by manifest.
+241 silly tarball no local data for @babel/helper-module-transforms@https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.17.tgz. Extracting by manifest.
+242 silly tarball no local data for @babel/parser@https://registry.npmjs.org/@babel/parser/-/parser-7.29.17.tgz. Extracting by manifest.
+243 silly tarball no local data for @babel/helper-plugin-utils@https://registry.npmjs.org/@babel/helper-plugin-utils/-/helper-plugin-utils-7.29.17.tgz. Extracting by manifest.
+244 silly tarball no local data for @babel/generator@https://registry.npmjs.org/@babel/generator/-/generator-7.29.17.tgz. Extracting by manifest.
+245 silly tarball no local data for @babel/helper-globals@https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-7.29.17.tgz. Extracting by manifest.
+246 silly tarball no local data for @babel/helper-compilation-targets@https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.17.tgz. Extracting by manifest.
+247 silly tarball no local data for @babel/core@https://registry.npmjs.org/@babel/core/-/core-7.29.17.tgz. Extracting by manifest.
+248 silly tarball no local data for @babel/compat-data@https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.17.tgz. Extracting by manifest.
+249 silly tarball no local data for @babel/code-frame@https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.17.tgz. Extracting by manifest.
+250 silly tarball no local data for @babel/helper-module-imports@https://registry.npmjs.org/@babel/helper-module-imports/-/helper-module-imports-7.29.17.tgz. Extracting by manifest.
+251 http fetch GET 200 https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.4.0.tgz 746ms (cache miss)
+252 http fetch GET 200 https://registry.npmjs.org/node-releases/-/node-releases-2.0.67.tgz 841ms (cache miss)
+253 http fetch GET 200 https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz 1124ms (cache miss)
+254 http fetch GET 200 https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz 1178ms (cache miss)
+255 http fetch GET 200 https://registry.npmjs.org/lru-cache/-/lru-cache-5.1.1.tgz 1189ms (cache miss)
+256 http fetch GET 200 https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz 1261ms (cache miss)
+257 http fetch GET 200 https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz 1302ms (cache miss)
+258 http fetch GET 200 https://registry.npmjs.org/react-refresh/-/react-refresh-0.17.0.tgz 1329ms (cache miss)
+259 http fetch GET 200 https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz 1485ms (cache miss)
+260 http fetch GET 200 https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz 1492ms (cache miss)
+261 http fetch GET 200 https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz 1507ms (cache miss)
+262 http fetch GET 200 https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz 1586ms (cache miss)
+263 http fetch GET 200 https://registry.npmjs.org/react/-/react-19.3.1.tgz 1594ms (cache miss)
+264 http fetch GET 200 https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.501.tgz 1608ms (cache miss)
+265 http fetch GET 200 https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz 1675ms (cache miss)
+266 http fetch GET 200 https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz 1731ms (cache miss)
+267 http fetch GET 200 https://registry.npmjs.org/json5/-/json5-2.2.3.tgz 1873ms (cache miss)
+268 http fetch GET 200 https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz 1903ms (cache miss)
+269 http fetch GET 200 https://registry.npmjs.org/gensync/-/gensync-1.0.0-beta.2.tgz 1934ms (cache miss)
+270 http fetch GET 200 https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-4.7.0.tgz 1985ms (cache miss)
+271 http fetch GET 200 https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz 2020ms (cache miss)
+272 http fetch GET 200 https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz 2209ms (cache miss)
+273 http fetch GET 200 https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz 2314ms (cache miss)
+274 http fetch GET 200 https://registry.npmjs.org/esbuild/-/esbuild-0.25.12.tgz 2321ms (cache miss)
+275 http fetch GET 200 https://registry.npmjs.org/@types/babel__generator/-/babel__generator-7.27.0.tgz 2377ms (cache miss)
+276 http fetch GET 200 https://registry.npmjs.org/@types/babel__core/-/babel__core-7.20.5.tgz 2412ms (cache miss)
+277 http fetch GET 200 https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz 2482ms (cache miss)
+278 http fetch GET 200 https://registry.npmjs.org/vite/-/vite-6.4.6.tgz 2553ms (cache miss)
+279 http fetch GET 200 https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz 2545ms (cache miss)
+280 http fetch GET 200 https://registry.npmjs.org/@types/babel__traverse/-/babel__traverse-7.28.0.tgz 2689ms (cache miss)
+281 http fetch GET 200 https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz 2797ms (cache miss)
+282 http fetch GET 200 https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.42.tgz 2873ms (cache miss)
+283 http fetch GET 200 https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz 2878ms (cache miss)
+284 http fetch GET 200 https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.0.0-beta.27.tgz 2879ms (cache miss)
+285 http fetch GET 200 https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz 3134ms (cache miss)
+286 http fetch GET 200 https://registry.npmjs.org/@babel/template/-/template-7.29.17.tgz 3405ms (cache miss)
+287 http fetch GET 200 https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz 3481ms (cache miss)
+288 http fetch GET 200 https://registry.npmjs.org/@babel/plugin-transform-react-jsx-self/-/plugin-transform-react-jsx-self-7.29.7.tgz 3498ms (cache miss)
+289 http fetch GET 200 https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz 3524ms (cache miss)
+290 http fetch GET 200 https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz 3570ms (cache miss)
+291 http fetch GET 200 https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.17.tgz 3874ms (cache miss)
+292 http fetch GET 200 https://registry.npmjs.org/rollup/-/rollup-4.70.0.tgz 3906ms (cache miss)
+293 http fetch GET 200 https://registry.npmjs.org/@babel/plugin-transform-react-jsx-source/-/plugin-transform-react-jsx-source-7.29.7.tgz 4094ms (cache miss)
+294 http fetch GET 200 https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.17.tgz 4196ms (cache miss)
+295 http fetch GET 200 https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-7.29.17.tgz 4801ms (cache miss)
+296 http fetch GET 200 https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.17.tgz 4885ms (cache miss)
+297 http fetch GET 200 https://registry.npmjs.org/@types/babel__template/-/babel__template-7.4.4.tgz 4941ms (cache miss)
+298 http fetch GET 200 https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.17.tgz 4981ms (cache miss)
+299 http fetch GET 200 https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.17.tgz 5028ms (cache miss)
+300 http fetch GET 200 https://registry.npmjs.org/@babel/helper-plugin-utils/-/helper-plugin-utils-7.29.17.tgz 5032ms (cache miss)
+301 http fetch GET 200 https://registry.npmjs.org/@babel/helper-module-imports/-/helper-module-imports-7.29.17.tgz 5037ms (cache miss)
+302 http fetch GET 200 https://registry.npmjs.org/semver/-/semver-6.3.2.tgz 5108ms (cache miss)
+303 http fetch GET 200 https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.17.tgz 5101ms (cache miss)
+304 http fetch GET 200 https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.17.tgz 5146ms (cache miss)
+305 http fetch GET 200 https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz 5228ms (cache miss)
+306 http fetch GET 200 https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.70.0.tgz 5358ms (cache miss)
+307 http fetch GET 200 https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.17.tgz 5450ms (cache miss)
+308 http fetch GET 200 https://registry.npmjs.org/@babel/parser/-/parser-7.29.17.tgz 5495ms (cache miss)
+309 http fetch GET 200 https://registry.npmjs.org/@babel/generator/-/generator-7.29.17.tgz 5568ms (cache miss)
+310 http fetch GET 200 https://registry.npmjs.org/@rollup/rollup-win32-x64-gnu/-/rollup-win32-x64-gnu-4.70.0.tgz 5818ms (cache miss)
+311 http fetch GET 200 https://registry.npmjs.org/@babel/types/-/types-7.29.17.tgz 5930ms (cache miss)
+312 http fetch GET 200 https://registry.npmjs.org/@babel/core/-/core-7.29.17.tgz 6100ms (cache miss)
+313 http fetch GET 200 https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001830.tgz 6151ms (cache miss)
+314 http fetch GET 200 https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.17.tgz 6294ms (cache miss)
+315 http fetch GET 200 https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.25.12.tgz 13464ms (cache miss)
+316 http fetch GET 200 https://registry.npmjs.org/lucide-react/-/lucide-react-0.475.0.tgz 14599ms (cache miss)
+317 silly ADD node_modules/yallist
+318 silly ADD node_modules/vite
+319 silly ADD node_modules/update-browserslist-db
+320 silly ADD node_modules/typescript
+321 silly ADD node_modules/tinyglobby
+322 silly ADD node_modules/source-map-js
+323 silly ADD node_modules/semver
+324 silly ADD node_modules/scheduler
+325 silly ADD node_modules/rollup
+326 silly ADD node_modules/react-refresh
+327 silly ADD node_modules/react-dom
+328 silly ADD node_modules/react
+329 silly ADD node_modules/postcss
+330 silly ADD node_modules/picomatch
+331 silly ADD node_modules/picocolors
+332 silly ADD node_modules/node-releases
+333 silly ADD node_modules/nanoid
+334 silly ADD node_modules/ms
+335 silly ADD node_modules/lucide-react
+336 silly ADD node_modules/lru-cache
+337 silly ADD node_modules/json5
+338 silly ADD node_modules/jsesc
+339 silly ADD node_modules/js-tokens
+340 silly ADD node_modules/gensync
+341 silly ADD
+342 silly ADD node_modules/fdir
+343 silly ADD node_modules/escalade
+344 silly ADD node_modules/esbuild
+345 silly ADD node_modules/electron-to-chromium
+346 silly ADD node_modules/debug
+347 silly ADD node_modules/csstype
+348 silly ADD node_modules/convert-source-map
+349 silly ADD node_modules/caniuse-lite
+350 silly ADD node_modules/browserslist
+351 silly ADD node_modules/baseline-browser-mapping
+352 silly ADD node_modules/@vitejs/plugin-react
+353 silly ADD node_modules/@types/react-dom
+354 silly ADD node_modules/@types/react
+355 silly ADD node_modules/@types/estree
+356 silly ADD node_modules/@types/babel__traverse
+357 silly ADD node_modules/@types/babel__template
+358 silly ADD node_modules/@types/babel__generator
+359 silly ADD node_modules/@types/babel__core
+360 silly ADD node_modules/@rollup/rollup-win32-x64-msvc
+361 silly ADD node_modules/@rollup/rollup-win32-x64-gnu
+362 silly ADD
+363 silly ADD
+364 silly ADD
+365 silly ADD
+366 silly ADD
+367 silly ADD
+368 silly ADD
+369 silly ADD
+370 silly ADD
+371 silly ADD
+372 silly ADD
+373 silly ADD
+374 silly ADD
+375 silly ADD
+376 silly ADD
+377 silly ADD
+378 silly ADD
+379 silly ADD
+380 silly ADD
+381 silly ADD
+382 silly ADD
+383 silly ADD
+384 silly ADD
+385 silly ADD
+386 silly ADD node_modules/@rolldown/pluginutils
+387 silly ADD node_modules/@jridgewell/trace-mapping
+388 silly ADD node_modules/@jridgewell/sourcemap-codec
+389 silly ADD node_modules/@jridgewell/resolve-uri
+390 silly ADD node_modules/@jridgewell/remapping
+391 silly ADD node_modules/@jridgewell/gen-mapping
+392 silly ADD node_modules/@esbuild/win32-x64
+393 silly ADD
+394 silly ADD
+395 silly ADD
+396 silly ADD
+397 silly ADD
+398 silly ADD
+399 silly ADD
+400 silly ADD
+401 silly ADD
+402 silly ADD
+403 silly ADD
+404 silly ADD
+405 silly ADD
+406 silly ADD
+407 silly ADD
+408 silly ADD
+409 silly ADD
+410 silly ADD
+411 silly ADD
+412 silly ADD
+413 silly ADD
+414 silly ADD
+415 silly ADD
+416 silly ADD
+417 silly ADD
+418 silly ADD node_modules/@babel/types
+419 silly ADD node_modules/@babel/traverse
+420 silly ADD node_modules/@babel/template
+421 silly ADD node_modules/@babel/plugin-transform-react-jsx-source
+422 silly ADD node_modules/@babel/plugin-transform-react-jsx-self
+423 silly ADD node_modules/@babel/parser
+424 silly ADD node_modules/@babel/helpers
+425 silly ADD node_modules/@babel/helper-validator-option
+426 silly ADD node_modules/@babel/helper-validator-identifier
+427 silly ADD node_modules/@babel/helper-string-parser
+428 silly ADD node_modules/@babel/helper-plugin-utils
+429 silly ADD node_modules/@babel/helper-module-transforms
+430 silly ADD node_modules/@babel/helper-module-imports
+431 silly ADD node_modules/@babel/helper-globals
+432 silly ADD node_modules/@babel/helper-compilation-targets
+433 silly ADD node_modules/@babel/generator
+434 silly ADD node_modules/@babel/core
+435 silly ADD node_modules/@babel/compat-data
+436 silly ADD node_modules/@babel/code-frame
+437 verbose cwd C:\Users\Dilnaz\christmas-hackathon
+438 verbose os Windows_NT 10.0.26300
+439 verbose node v22.14.0
+440 verbose npm  v10.9.2
+441 verbose exit 0
+442 info ok

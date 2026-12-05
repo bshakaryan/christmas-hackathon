@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import express, { type Express } from 'express';
 import cors from 'cors';
 import { z } from 'zod';
-import type { DatabaseSync } from 'node:sqlite';
+import type { Db } from './db.js';
 import {
   createAuthMiddleware,
   signAuthToken,
@@ -11,12 +11,25 @@ import {
 } from './auth.js';
 import { executeDrawForGroup } from './scheduler.js';
 import type { NotificationService } from './telegramBot.js';
+import { checkGroupDates, getGroup, getMemberRole, hasFinishedGuessing, isGiftDay } from './access.js';
+import { deleteGroup, deleteUserRows, deleteWishlistItem, removeMembership } from './cleanup.js';
+import { registerWrappedRoutes } from './wrapped.js';
+import { registerGiftIdeaRoutes, type AiConfig } from './giftIdeas.js';
+import { registerLinkPreviewRoute } from './linkPreview.js';
+import { matchInviteOnJoin, registerCorporateRoutes } from './corporate.js';
+import { registerPoolRoutes } from './pools.js';
 
 export interface AppConfig {
   jwtSecret: string;
   botToken?: string;
   allowDevAuth: boolean;
+  // только для демо: разрешает раскрытие пар раньше дня вручения
+  allowEarlyReveal?: boolean;
+  ai?: AiConfig;
 }
+
+const WISH_COLUMNS = `id, title, comment, link, size_note as sizeNote, image_url as imageUrl, price,
+  created_at as createdAt`;
 
 interface UserRow {
   id: string;
@@ -46,7 +59,7 @@ function serializeUser(u: UserRow) {
   };
 }
 
-function generateInviteCode(db: DatabaseSync): string {
+function generateInviteCode(db: Db): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (let attempt = 0; attempt < 20; attempt++) {
     let code = '';
@@ -60,7 +73,7 @@ function generateInviteCode(db: DatabaseSync): string {
 }
 
 export function createApp(
-  db: DatabaseSync,
+  db: Db,
   notifier: NotificationService,
   config: AppConfig,
 ): Express {
@@ -203,7 +216,6 @@ export function createApp(
     const userId = req.userId!;
     db.exec('BEGIN');
     try {
-      db.prepare('DELETE FROM wishlist_items WHERE user_id = ?').run(userId);
       db.prepare('DELETE FROM notifications WHERE user_id = ?').run(userId);
 
       // Leave open groups cleanly
@@ -216,12 +228,7 @@ export function createApp(
         .all(userId) as Array<{ id: string; organizer_id: string }>;
 
       for (const g of openGroups) {
-        db.prepare('DELETE FROM exclusions WHERE group_id = ? AND (user_a_id = ? OR user_b_id = ?)').run(
-          g.id,
-          userId,
-          userId,
-        );
-        db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(g.id, userId);
+        removeMembership(db, g.id, userId);
 
         if (g.organizer_id === userId) {
           const nextMember = db
@@ -234,7 +241,7 @@ export function createApp(
               nextMember.user_id,
             );
           } else {
-            db.prepare('DELETE FROM groups WHERE id = ?').run(g.id);
+            deleteGroup(db, g.id);
           }
         }
       }
@@ -253,8 +260,13 @@ export function createApp(
                avatar_url = '/assets/figma/dino_avatar.png', avoid_note = '', is_deleted = 1
            WHERE id = ?`,
         ).run(userId);
+        db.prepare(
+          'DELETE FROM group_wishlist_items WHERE item_id IN (SELECT id FROM wishlist_items WHERE user_id = ?)',
+        ).run(userId);
+        db.prepare('DELETE FROM wishlist_items WHERE user_id = ?').run(userId);
+        db.prepare('DELETE FROM santa_facts WHERE user_id = ?').run(userId);
       } else {
-        db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+        deleteUserRows(db, userId);
       }
 
       db.exec('COMMIT');
@@ -272,27 +284,26 @@ export function createApp(
       avoid_note: string;
     };
     const items = db
+      .prepare(`SELECT ${WISH_COLUMNS} FROM wishlist_items WHERE user_id = ? ORDER BY created_at DESC`)
+      .all(req.userId!) as Array<Record<string, unknown> & { id: string }>;
+
+    const links = db
       .prepare(
-        `SELECT id, title, comment, link, size_note as sizeNote, created_at as createdAt
-         FROM wishlist_items WHERE user_id = ? ORDER BY created_at DESC`,
-      )
-      .all(req.userId!);
-    const shares = db
-      .prepare(
-        `SELECT gw.item_id as itemId, g.id, g.name
-         FROM group_wishlist_items gw
-         JOIN groups g ON g.id = gw.group_id
-         WHERE gw.user_id = ?`,
+        `SELECT gwi.item_id as itemId, g.id, g.name
+         FROM group_wishlist_items gwi
+         JOIN groups g ON g.id = gwi.group_id
+         JOIN wishlist_items w ON w.id = gwi.item_id
+         WHERE w.user_id = ?`,
       )
       .all(req.userId!) as Array<{ itemId: string; id: string; name: string }>;
 
-    const itemsWithGroups = items.map((item) => ({
-      ...item,
-      groups: shares
-        .filter((share) => share.itemId === (item as { id: string }).id)
-        .map(({ id, name }) => ({ id, name })),
-    }));
-    res.json({ items: itemsWithGroups, avoidNote: user.avoid_note });
+    res.json({
+      items: items.map((item) => ({
+        ...item,
+        groups: links.filter((l) => l.itemId === item.id).map(({ id, name }) => ({ id, name })),
+      })),
+      avoidNote: user.avoid_note,
+    });
   });
 
   const wishlistItemSchema = z.object({
@@ -300,6 +311,8 @@ export function createApp(
     comment: z.string().max(600).optional(),
     link: z.string().max(500).optional(),
     sizeNote: z.string().max(120).optional(),
+    imageUrl: z.string().max(1000).optional(),
+    price: z.string().max(40).optional(),
   });
 
   app.post('/api/wishlist', requireAuth, (req: AuthedRequest, res) => {
@@ -311,8 +324,8 @@ export function createApp(
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
     db.prepare(
-      `INSERT INTO wishlist_items (id, user_id, title, comment, link, size_note, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO wishlist_items (id, user_id, title, comment, link, size_note, image_url, price, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id,
       req.userId!,
@@ -320,15 +333,12 @@ export function createApp(
       parsed.data.comment ?? '',
       parsed.data.link ?? '',
       parsed.data.sizeNote ?? '',
+      parsed.data.imageUrl ?? '',
+      parsed.data.price ?? '',
       now,
     );
-    const item = db
-      .prepare(
-        `SELECT id, title, comment, link, size_note as sizeNote, created_at as createdAt
-         FROM wishlist_items WHERE id = ?`,
-      )
-      .get(id);
-    res.status(201).json({ item });
+    const item = db.prepare(`SELECT ${WISH_COLUMNS} FROM wishlist_items WHERE id = ?`).get(id) as Record<string, unknown>;
+    res.status(201).json({ item: { ...item, groups: [] } });
   });
 
   app.patch('/api/wishlist/:itemId', requireAuth, (req: AuthedRequest, res) => {
@@ -340,7 +350,15 @@ export function createApp(
     const existing = db
       .prepare('SELECT * FROM wishlist_items WHERE id = ? AND user_id = ?')
       .get(String(req.params.itemId), req.userId!) as
-      | { id: string; title: string; comment: string; link: string; size_note: string }
+      | {
+          id: string;
+          title: string;
+          comment: string;
+          link: string;
+          size_note: string;
+          image_url: string;
+          price: string;
+        }
       | undefined;
 
     if (!existing) {
@@ -349,113 +367,37 @@ export function createApp(
     }
 
     db.prepare(
-      'UPDATE wishlist_items SET title = ?, comment = ?, link = ?, size_note = ? WHERE id = ?',
+      `UPDATE wishlist_items SET title = ?, comment = ?, link = ?, size_note = ?, image_url = ?, price = ?
+       WHERE id = ?`,
     ).run(
       parsed.data.title ?? existing.title,
       parsed.data.comment ?? existing.comment,
       parsed.data.link ?? existing.link,
       parsed.data.sizeNote ?? existing.size_note,
+      parsed.data.imageUrl ?? existing.image_url,
+      parsed.data.price ?? existing.price,
       existing.id,
     );
 
-    const updated = db
+    const updated = db.prepare(`SELECT ${WISH_COLUMNS} FROM wishlist_items WHERE id = ?`).get(existing.id) as Record<string, unknown>;
+    const groups = db
       .prepare(
-        `SELECT id, title, comment, link, size_note as sizeNote, created_at as createdAt
-         FROM wishlist_items WHERE id = ?`,
+        `SELECT g.id, g.name FROM group_wishlist_items gwi
+         JOIN groups g ON g.id = gwi.group_id WHERE gwi.item_id = ?`,
       )
-      .get(existing.id);
-    res.json({ item: updated });
+      .all(existing.id);
+    res.json({ item: { ...updated, groups } });
   });
 
   app.delete('/api/wishlist/:itemId', requireAuth, (req: AuthedRequest, res) => {
-    const info = db
-      .prepare('DELETE FROM wishlist_items WHERE id = ? AND user_id = ?')
-      .run(String(req.params.itemId), req.userId!);
-    if (info.changes === 0) {
+    const itemId = String(req.params.itemId);
+    const own = db.prepare('SELECT 1 FROM wishlist_items WHERE id = ? AND user_id = ?').get(itemId, req.userId!);
+    if (!own) {
       res.status(404).json({ error: 'Позиция не найдена' });
       return;
     }
+    deleteWishlistItem(db, itemId);
     res.json({ ok: true });
-  });
-
-  app.get('/api/groups/:id/my-wishlist', requireAuth, (req: AuthedRequest, res) => {
-    const groupId = String(req.params.id);
-    const member = db
-      .prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
-      .get(groupId, req.userId!);
-    if (!member) {
-      res.status(403).json({ error: 'Нет доступа к группе' });
-      return;
-    }
-
-    const items = db
-      .prepare(
-        `SELECT w.id, w.title, w.comment, w.link, w.size_note as sizeNote,
-                CASE WHEN gw.item_id IS NULL THEN 0 ELSE 1 END as shared
-         FROM wishlist_items w
-         LEFT JOIN group_wishlist_items gw
-           ON gw.item_id = w.id AND gw.user_id = w.user_id AND gw.group_id = ?
-         WHERE w.user_id = ?
-         ORDER BY w.created_at DESC`,
-      )
-      .all(groupId, req.userId!);
-    const note = db
-      .prepare('SELECT avoid_note as avoidNote FROM group_avoid_notes WHERE group_id = ? AND user_id = ?')
-      .get(groupId, req.userId!) as { avoidNote: string } | undefined;
-    res.json({ items, avoidNote: note?.avoidNote ?? '' });
-  });
-
-  app.put('/api/groups/:id/my-wishlist/:itemId', requireAuth, (req: AuthedRequest, res) => {
-    const groupId = String(req.params.id);
-    const itemId = String(req.params.itemId);
-    const member = db
-      .prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
-      .get(groupId, req.userId!);
-    const item = db
-      .prepare('SELECT 1 FROM wishlist_items WHERE id = ? AND user_id = ?')
-      .get(itemId, req.userId!);
-    if (!member || !item) {
-      res.status(404).json({ error: 'Группа или позиция не найдена' });
-      return;
-    }
-
-    db.prepare('INSERT OR IGNORE INTO group_wishlist_items (group_id, item_id, user_id) VALUES (?, ?, ?)')
-      .run(groupId, itemId, req.userId!);
-    res.json({ ok: true });
-  });
-
-  app.delete('/api/groups/:id/my-wishlist/:itemId', requireAuth, (req: AuthedRequest, res) => {
-    const result = db
-      .prepare('DELETE FROM group_wishlist_items WHERE group_id = ? AND item_id = ? AND user_id = ?')
-      .run(String(req.params.id), String(req.params.itemId), req.userId!);
-    if (!result.changes) {
-      res.status(404).json({ error: 'Позиция не найдена в группе' });
-      return;
-    }
-    res.json({ ok: true });
-  });
-
-  app.put('/api/groups/:id/my-avoid', requireAuth, (req: AuthedRequest, res) => {
-    const groupId = String(req.params.id);
-    const member = db
-      .prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
-      .get(groupId, req.userId!);
-    if (!member) {
-      res.status(403).json({ error: 'Нет доступа к группе' });
-      return;
-    }
-    const parsed = z.object({ avoidNote: z.string().max(1000) }).safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Слишком длинный текст' });
-      return;
-    }
-
-    db.prepare(
-      `INSERT INTO group_avoid_notes (group_id, user_id, avoid_note) VALUES (?, ?, ?)
-       ON CONFLICT(group_id, user_id) DO UPDATE SET avoid_note = excluded.avoid_note`,
-    )
-      .run(groupId, req.userId!, parsed.data.avoidNote);
-    res.json({ avoidNote: parsed.data.avoidNote });
   });
 
   app.put('/api/wishlist/avoid', requireAuth, (req: AuthedRequest, res) => {
@@ -506,6 +448,11 @@ export function createApp(
     const parsed = createGroupSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Проверьте название, бюджет и даты группы' });
+      return;
+    }
+    const datesError = checkGroupDates(parsed.data.drawDate, parsed.data.giftDate);
+    if (datesError) {
+      res.status(400).json({ error: datesError });
       return;
     }
 
@@ -611,6 +558,7 @@ export function createApp(
       `INSERT INTO group_members (group_id, user_id, role, joined_at)
        VALUES (?, ?, 'member', ?)`,
     ).run(group.id, req.userId!, new Date().toISOString());
+    matchInviteOnJoin(db, group.id, req.userId!);
 
     res.status(201).json({ ok: true, groupId: group.id, alreadyJoined: false });
   });
@@ -691,42 +639,142 @@ export function createApp(
     });
   });
 
+  // --- ВИШЛИСТ ДЛЯ КОНКРЕТНОЙ ГРУППЫ ---
+  // Личный вишлист по умолчанию приватный: в группе видно только то,
+  // что пользователь сам отметил для этой группы.
+  app.get('/api/groups/:id/my-wishlist', requireAuth, (req: AuthedRequest, res) => {
+    const groupId = String(req.params.id);
+    if (!getMemberRole(db, groupId, req.userId!)) {
+      res.status(403).json({ error: 'Вы не состоите в этой группе' });
+      return;
+    }
+
+    const items = db
+      .prepare(
+        `SELECT w.id, w.title, w.size_note as sizeNote, w.image_url as imageUrl, w.price,
+                CASE WHEN gwi.item_id IS NULL THEN 0 ELSE 1 END as shared
+         FROM wishlist_items w
+         LEFT JOIN group_wishlist_items gwi ON gwi.item_id = w.id AND gwi.group_id = ?
+         WHERE w.user_id = ?
+         ORDER BY w.created_at DESC`,
+      )
+      .all(groupId, req.userId!) as Array<Record<string, unknown>>;
+
+    const member = db
+      .prepare('SELECT avoid_note FROM group_members WHERE group_id = ? AND user_id = ?')
+      .get(groupId, req.userId!) as { avoid_note: string | null };
+
+    res.json({
+      items: items.map((i) => ({ ...i, shared: i.shared === 1 })),
+      avoidNote: member.avoid_note,
+    });
+  });
+
+  const groupWishlistSchema = z.object({
+    itemIds: z.array(z.string().min(1)).max(200),
+    // null = использовать общий «что не дарить» из профиля
+    avoidNote: z.string().max(1000).nullable().optional(),
+  });
+
+  app.put('/api/groups/:id/my-wishlist', requireAuth, (req: AuthedRequest, res) => {
+    const groupId = String(req.params.id);
+    if (!getMemberRole(db, groupId, req.userId!)) {
+      res.status(403).json({ error: 'Вы не состоите в этой группе' });
+      return;
+    }
+    const parsed = groupWishlistSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Неверный список подарков' });
+      return;
+    }
+
+    const ownIds = new Set(
+      (
+        db.prepare('SELECT id FROM wishlist_items WHERE user_id = ?').all(req.userId!) as Array<{
+          id: string;
+        }>
+      ).map((r) => r.id),
+    );
+    const itemIds = [...new Set(parsed.data.itemIds)];
+    if (itemIds.some((id) => !ownIds.has(id))) {
+      res.status(403).json({ error: 'Можно добавлять только свои подарки' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    db.exec('BEGIN');
+    try {
+      db.prepare(
+        `DELETE FROM group_wishlist_items
+         WHERE group_id = ? AND item_id IN (SELECT id FROM wishlist_items WHERE user_id = ?)`,
+      ).run(groupId, req.userId!);
+      const insert = db.prepare(
+        'INSERT INTO group_wishlist_items (group_id, item_id, added_at) VALUES (?, ?, ?)',
+      );
+      for (const itemId of itemIds) insert.run(groupId, itemId, now);
+
+      if (parsed.data.avoidNote !== undefined) {
+        const note = parsed.data.avoidNote?.trim() || null;
+        db.prepare('UPDATE group_members SET avoid_note = ? WHERE group_id = ? AND user_id = ?').run(
+          note,
+          groupId,
+          req.userId!,
+        );
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    res.json({ ok: true, sharedCount: itemIds.length });
+  });
+
+  // --- УДАЛЕНИЕ УЧАСТНИКА ---
   app.delete('/api/groups/:id/members/:userId', requireAuth, (req: AuthedRequest, res) => {
     const groupId = String(req.params.id);
-    const userId = String(req.params.userId);
-    const group = db
-      .prepare('SELECT organizer_id, status FROM groups WHERE id = ?')
-      .get(groupId) as { organizer_id: string; status: string } | undefined;
+    const targetId = String(req.params.userId);
+    const group = getGroup(db, groupId);
+
     if (!group) {
       res.status(404).json({ error: 'Группа не найдена' });
       return;
     }
-    if (group.organizer_id !== req.userId || userId === req.userId) {
-      res.status(403).json({ error: 'Только организатор может удалить другого участника' });
+    if (group.organizer_id !== req.userId) {
+      res.status(403).json({ error: 'Удалять участников может только организатор' });
+      return;
+    }
+    if (targetId === req.userId) {
+      res.status(400).json({ error: 'Организатор не может удалить сам себя' });
       return;
     }
     if (group.status !== 'open') {
+      // после жеребьёвки удаление ломает цепочку: кто-то останется без подарка
       res.status(409).json({ error: 'После жеребьёвки удалять участников нельзя' });
+      return;
+    }
+    if (!getMemberRole(db, groupId, targetId)) {
+      res.status(404).json({ error: 'Участник не найден в группе' });
       return;
     }
 
     db.exec('BEGIN');
     try {
-      db.prepare('DELETE FROM exclusions WHERE group_id = ? AND (user_a_id = ? OR user_b_id = ?)')
-        .run(groupId, userId, userId);
-      const result = db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?')
-        .run(groupId, userId);
+      removeMembership(db, groupId, targetId);
       db.exec('COMMIT');
-
-      if (!result.changes) {
-        res.status(404).json({ error: 'Участник не найден' });
-        return;
-      }
-      res.json({ ok: true });
     } catch (err) {
       db.exec('ROLLBACK');
       throw err;
     }
+
+    void notifier.notifyUser({
+      userId: targetId,
+      type: 'system',
+      title: '👋 Вас удалили из группы',
+      body: `Группа: ${group.name}\nОрганизатор исключил вас из группы до жеребьёвки.`,
+    });
+
+    res.json({ ok: true });
   });
 
   app.post('/api/groups/:id/exclusions', requireAuth, (req: AuthedRequest, res) => {
@@ -847,11 +895,12 @@ export function createApp(
     const assignment = db
       .prepare(
         `SELECT a.id, a.receiver_id, a.bought_at as boughtAt, a.received_at as receivedAt,
+                a.santa_letter as letter,
                 u.name as recipientName, u.avatar_url as recipientAvatar,
-                COALESCE(gn.avoid_note, '') as recipientAvoid
+                COALESCE(gm.avoid_note, u.avoid_note) as recipientAvoid
          FROM assignments a
          JOIN users u ON u.id = a.receiver_id
-         LEFT JOIN group_avoid_notes gn ON gn.group_id = a.group_id AND gn.user_id = a.receiver_id
+         LEFT JOIN group_members gm ON gm.group_id = a.group_id AND gm.user_id = a.receiver_id
          WHERE a.group_id = ? AND a.giver_id = ?`,
       )
       .get(groupId, req.userId!) as
@@ -860,6 +909,7 @@ export function createApp(
           receiver_id: string;
           boughtAt: string | null;
           receivedAt: string | null;
+          letter: string | null;
           recipientName: string;
           recipientAvatar: string;
           recipientAvoid: string;
@@ -871,12 +921,15 @@ export function createApp(
       return;
     }
 
+    // Санта видит только то, что получатель открыл именно для этой группы
     const wishlist = db
       .prepare(
-        `SELECT w.id, w.title, w.comment, w.link, w.size_note as sizeNote
-         FROM wishlist_items w JOIN group_wishlist_items gw
-           ON gw.item_id = w.id AND gw.user_id = w.user_id
-         WHERE gw.group_id = ? AND gw.user_id = ? ORDER BY w.created_at DESC`,
+        `SELECT w.id, w.title, w.comment, w.link, w.size_note as sizeNote,
+                w.image_url as imageUrl, w.price
+         FROM wishlist_items w
+         JOIN group_wishlist_items gwi ON gwi.item_id = w.id AND gwi.group_id = ?
+         WHERE w.user_id = ?
+         ORDER BY w.created_at DESC`,
       )
       .all(groupId, assignment.receiver_id);
 
@@ -885,6 +938,7 @@ export function createApp(
         id: assignment.id,
         boughtAt: assignment.boughtAt,
         receivedAt: assignment.receivedAt,
+        letter: assignment.letter ?? '',
         recipient: {
           id: assignment.receiver_id,
           name: assignment.recipientName,
@@ -968,6 +1022,13 @@ export function createApp(
 
     const receivedAt = assignment.received_at ? null : new Date().toISOString();
     db.prepare('UPDATE assignments SET received_at = ? WHERE id = ?').run(receivedAt, assignment.id);
+    // раз подарок в руках — значит, его купили, даже если Санта забыл отметить
+    if (receivedAt) {
+      db.prepare('UPDATE assignments SET bought_at = ? WHERE id = ? AND bought_at IS NULL').run(
+        receivedAt,
+        assignment.id,
+      );
+    }
 
     if (receivedAt) {
       const g = db.prepare('SELECT name FROM groups WHERE id = ?').get(groupId) as { name: string };
@@ -997,20 +1058,152 @@ export function createApp(
       return;
     }
 
-    const members = db
-      .prepare('SELECT user_id FROM group_members WHERE group_id = ?')
-      .all(groupId) as Array<{ user_id: string }>;
+    // Напоминаем адресно: кто ещё не купил подарок, и кто получил, но не отметил
+    const notBought = db
+      .prepare('SELECT giver_id as userId FROM assignments WHERE group_id = ? AND bought_at IS NULL')
+      .all(groupId) as Array<{ userId: string }>;
+    const notReceived = db
+      .prepare(
+        `SELECT receiver_id as userId FROM assignments
+         WHERE group_id = ? AND bought_at IS NOT NULL AND received_at IS NULL`,
+      )
+      .all(groupId) as Array<{ userId: string }>;
 
+    for (const { userId } of notBought) {
+      await notifier.notifyUser({
+        userId,
+        groupId,
+        type: 'reminder',
+        title: '⏰ Подарок ещё не куплен',
+        body: `Группа: ${group.name}\nОрганизатор напоминает: ваш получатель ждёт подарок. Когда купите — отметьте «Подарок куплен».`,
+      });
+    }
+    for (const { userId } of notReceived) {
+      await notifier.notifyUser({
+        userId,
+        groupId,
+        type: 'reminder',
+        title: '🎁 Вы уже получили подарок?',
+        body: `Группа: ${group.name}\nВаш Тайный Санта купил подарок. Когда получите его — отметьте «Подарок получен».`,
+      });
+    }
+
+    res.json({ ok: true, notBought: notBought.length, notReceived: notReceived.length });
+  });
+
+  // --- ОТМЕНА ЖЕРЕБЬЁВКИ ---
+  // Только до раскрытия. Удаляем пары вместе с перепиской и письмами:
+  // по старым сообщениям потом можно было бы догадаться, кто кому дарил.
+  app.post('/api/groups/:id/draw/cancel', requireAuth, async (req: AuthedRequest, res) => {
+    const groupId = String(req.params.id);
+    const group = getGroup(db, groupId);
+    if (!group) {
+      res.status(404).json({ error: 'Группа не найдена' });
+      return;
+    }
+    if (group.organizer_id !== req.userId) {
+      res.status(403).json({ error: 'Отменить жеребьёвку может только организатор' });
+      return;
+    }
+    if (group.status !== 'drawn') {
+      res.status(409).json({
+        error: group.status === 'open' ? 'Жеребьёвка ещё не проводилась' : 'После раскрытия пар отменить нельзя',
+      });
+      return;
+    }
+
+    db.exec('BEGIN');
+    try {
+      db.prepare('DELETE FROM anonymous_messages WHERE group_id = ?').run(groupId);
+      db.prepare('DELETE FROM santa_guesses WHERE group_id = ?').run(groupId);
+      db.prepare('DELETE FROM assignments WHERE group_id = ?').run(groupId);
+      db.prepare("UPDATE groups SET status = 'open', auto_draw = 0, reminder_sent = 0 WHERE id = ?").run(groupId);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    const members = db.prepare('SELECT user_id FROM group_members WHERE group_id = ?').all(groupId) as Array<{
+      user_id: string;
+    }>;
     for (const m of members) {
       await notifier.notifyUser({
         userId: m.user_id,
         groupId,
-        type: 'reminder',
-        title: '⏰ Напоминание от организатора',
-        body: `Группа: ${group.name}\nСообщение: Приближается день вручения подарков! Не забудьте отметить статус.`,
+        type: 'draw',
+        title: '↩️ Жеребьёвка отменена',
+        body: `Группа: ${group.name}\nОрганизатор отменил жеребьёвку. Скоро пары распределят заново.`,
       });
     }
-    res.json({ ok: true, notifiedCount: members.length });
+
+    res.json({ ok: true });
+  });
+
+  // --- ИЗМЕНЕНИЕ ДАТ ---
+  const groupDatesSchema = z.object({
+    drawDate: z.string().min(4).optional(),
+    giftDate: z.string().min(4).optional(),
+  });
+
+  app.patch('/api/groups/:id', requireAuth, (req: AuthedRequest, res) => {
+    const groupId = String(req.params.id);
+    const group = db
+      .prepare('SELECT organizer_id, status, draw_date, gift_date FROM groups WHERE id = ?')
+      .get(groupId) as { organizer_id: string; status: string; draw_date: string; gift_date: string } | undefined;
+    if (!group) {
+      res.status(404).json({ error: 'Группа не найдена' });
+      return;
+    }
+    if (group.organizer_id !== req.userId) {
+      res.status(403).json({ error: 'Менять даты может только организатор' });
+      return;
+    }
+    if (group.status === 'revealed') {
+      res.status(409).json({ error: 'Пары уже раскрыты — даты менять поздно' });
+      return;
+    }
+    const parsed = groupDatesSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Некорректные даты' });
+      return;
+    }
+
+    // дату жеребьёвки после самой жеребьёвки двигать незачем
+    const drawDate = group.status === 'open' ? parsed.data.drawDate ?? group.draw_date : group.draw_date;
+    const giftDate = parsed.data.giftDate ?? group.gift_date;
+    // после жеребьёвки плановая дата жеребьёвки уже ничего не значит
+    const datesError = checkGroupDates(drawDate, giftDate, { checkDraw: group.status === 'open' });
+    if (datesError) {
+      res.status(400).json({ error: datesError });
+      return;
+    }
+
+    db.prepare('UPDATE groups SET draw_date = ?, gift_date = ?, reminder_sent = 0 WHERE id = ?').run(
+      drawDate,
+      giftDate,
+      groupId,
+    );
+
+    // перенос вручения меняет момент раскрытия — пусть все об этом знают
+    if (giftDate !== group.gift_date) {
+      const info = db.prepare('SELECT name FROM groups WHERE id = ?').get(groupId) as { name: string };
+      const members = db.prepare('SELECT user_id FROM group_members WHERE group_id = ?').all(groupId) as Array<{
+        user_id: string;
+      }>;
+      const day = new Date(giftDate).toLocaleDateString('ru-RU', { timeZone: 'Asia/Almaty' });
+      for (const m of members) {
+        void notifier.notifyUser({
+          userId: m.user_id,
+          groupId,
+          type: 'system',
+          title: '📅 Дата вручения изменилась',
+          body: `Группа: ${info.name}\nНовый день вручения: ${day}`,
+        });
+      }
+    }
+
+    res.json({ ok: true, drawDate, giftDate });
   });
 
   // --- REVEAL & THANK YOU ---
@@ -1018,7 +1211,9 @@ export function createApp(
     const groupId = String(req.params.id);
     const group = db
       .prepare('SELECT organizer_id, status, name, gift_date FROM groups WHERE id = ?')
-      .get(groupId) as { organizer_id: string; status: string; name: string; gift_date: string } | undefined;
+      .get(groupId) as
+      | { organizer_id: string; status: string; name: string; gift_date: string }
+      | undefined;
 
     if (!group) {
       res.status(404).json({ error: 'Группа не найдена' });
@@ -1032,9 +1227,12 @@ export function createApp(
       res.status(400).json({ error: 'Сначала нужно провести жеребьёвку' });
       return;
     }
-    const giftTime = Date.parse(group.gift_date);
-    if (!Number.isFinite(giftTime) || Date.now() < giftTime) {
-      res.status(403).json({ error: 'Раскрытие пар доступно в день вручения подарков' });
+    if (group.status === 'revealed') {
+      res.json({ ok: true });
+      return;
+    }
+    if (!config.allowEarlyReveal && !isGiftDay(group.gift_date)) {
+      res.status(403).json({ error: 'Раскрыть пары можно только в день вручения подарков' });
       return;
     }
 
@@ -1048,8 +1246,8 @@ export function createApp(
         userId: m.user_id,
         groupId,
         type: 'reveal',
-        title: '✨ Пары раскрыты',
-        body: `Группа: ${group.name}\nСтатус: Организатор открыл результаты жеребьёвки. Узнайте, кто был вашим Тайным Сантой!`,
+        title: '✨ Время узнать своего Санту',
+        body: `Группа: ${group.name}\nОткройте группу и попробуйте угадать, кто был вашим Тайным Сантой!`,
       });
     }
 
@@ -1071,6 +1269,10 @@ export function createApp(
     };
     if (group.status !== 'revealed') {
       res.status(403).json({ error: 'Раскрытие пар ещё не открыто организатором' });
+      return;
+    }
+    if (!hasFinishedGuessing(db, groupId, req.userId!)) {
+      res.status(403).json({ error: 'Сначала угадайте своего Санту', code: 'GUESS_FIRST' });
       return;
     }
 
@@ -1350,6 +1552,12 @@ export function createApp(
     db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').run(req.userId!);
     res.json({ ok: true });
   });
+
+  registerWrappedRoutes(app, db, requireAuth, notifier);
+  registerGiftIdeaRoutes(app, db, requireAuth, config.ai);
+  registerLinkPreviewRoute(app, requireAuth);
+  registerCorporateRoutes(app, db, requireAuth);
+  registerPoolRoutes(app, db, requireAuth);
 
   return app;
 }

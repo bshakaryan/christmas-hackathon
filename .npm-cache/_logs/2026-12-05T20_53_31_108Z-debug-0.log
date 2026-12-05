@@ -1,0 +1,127 @@
+0 verbose cli C:\Users\Dilnaz\AppData\Local\fnm_multishells\13360_1796502470710\node.exe C:\Users\Dilnaz\AppData\Local\fnm_multishells\13360_1796502470710\node_modules\npm\bin\npm-cli.js
+1 info using npm@10.9.2
+2 info using node@v22.14.0
+3 silly config load:file:C:\Users\Dilnaz\AppData\Roaming\fnm\node-versions\v22.14.0\installation\node_modules\npm\npmrc
+4 silly config load:file:C:\Users\Dilnaz\christmas-hackathon\.npmrc
+5 silly config load:file:C:\Users\Dilnaz\.npmrc
+6 silly config load:file:C:\Users\Dilnaz\AppData\Local\fnm_multishells\13360_1796502470710\etc\npmrc
+7 verbose title npm ci
+8 verbose argv "ci" "--ignore-scripts" "--no-audit" "--no-fund"
+9 verbose logfile logs-max:10 dir:C:\Users\Dilnaz\christmas-hackathon\.npm-cache\_logs\2026-12-05T20_53_31_108Z-
+10 verbose logfile C:\Users\Dilnaz\christmas-hackathon\.npm-cache\_logs\2026-12-05T20_53_31_108Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+13 silly idealTree buildDeps
+14 silly reify moves {}
+15 http cache yargs-parser@https://registry.npmjs.org/yargs-parser/-/yargs-parser-21.1.1.tgz 1ms (cache hit)
+16 http cache yargs@https://registry.npmjs.org/yargs/-/yargs-17.7.2.tgz 0ms (cache hit)
+17 http cache y18n@https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz 0ms (cache hit)
+18 http cache tslib@https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz 0ms (cache hit)
+19 http cache wrap-ansi@https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz 0ms (cache hit)
+20 http cache strip-ansi@https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz 0ms (cache hit)
+21 http cache supports-color@https://registry.npmjs.org/supports-color/-/supports-color-8.1.1.tgz 0ms (cache hit)
+22 http cache tree-kill@https://registry.npmjs.org/tree-kill/-/tree-kill-1.2.2.tgz 0ms (cache hit)
+23 http cache rxjs@https://registry.npmjs.org/rxjs/-/rxjs-7.8.2.tgz 0ms (cache hit)
+24 http cache shell-quote@https://registry.npmjs.org/shell-quote/-/shell-quote-1.12.0.tgz 0ms (cache hit)
+25 http cache string-width@https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz 0ms (cache hit)
+26 http cache require-directory@https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz 0ms (cache hit)
+27 http cache is-fullwidth-code-point@https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz 0ms (cache hit)
+28 http cache has-flag@https://registry.npmjs.org/has-flag/-/has-flag-4.0.0.tgz 0ms (cache hit)
+29 http cache escalade@https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz 0ms (cache hit)
+30 http cache get-caller-file@https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz 0ms (cache hit)
+31 http cache concurrently@https://registry.npmjs.org/concurrently/-/concurrently-9.2.5.tgz 0ms (cache hit)
+32 http cache emoji-regex@https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz 0ms (cache hit)
+33 http cache color-name@https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz 0ms (cache hit)
+34 http cache cliui@https://registry.npmjs.org/cliui/-/cliui-8.0.1.tgz 0ms (cache hit)
+35 http cache ansi-styles@https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz 0ms (cache hit)
+36 http cache chalk@https://registry.npmjs.org/chalk/-/chalk-4.1.2.tgz 0ms (cache hit)
+37 http cache color-convert@https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz 0ms (cache hit)
+38 silly tarball no local data for yargs-parser@https://registry.npmjs.org/yargs-parser/-/yargs-parser-21.1.1.tgz. Extracting by manifest.
+39 http cache ansi-regex@https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz 0ms (cache hit)
+40 silly tarball no local data for yargs@https://registry.npmjs.org/yargs/-/yargs-17.7.2.tgz. Extracting by manifest.
+41 http cache supports-color@https://registry.npmjs.org/supports-color/-/supports-color-7.2.0.tgz 0ms (cache hit)
+42 silly tarball no local data for y18n@https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz. Extracting by manifest.
+43 silly tarball no local data for tslib@https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz. Extracting by manifest.
+44 silly tarball no local data for wrap-ansi@https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz. Extracting by manifest.
+45 silly tarball no local data for strip-ansi@https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz. Extracting by manifest.
+46 silly tarball no local data for supports-color@https://registry.npmjs.org/supports-color/-/supports-color-8.1.1.tgz. Extracting by manifest.
+47 silly tarball no local data for tree-kill@https://registry.npmjs.org/tree-kill/-/tree-kill-1.2.2.tgz. Extracting by manifest.
+48 silly tarball no local data for rxjs@https://registry.npmjs.org/rxjs/-/rxjs-7.8.2.tgz. Extracting by manifest.
+49 silly tarball no local data for shell-quote@https://registry.npmjs.org/shell-quote/-/shell-quote-1.12.0.tgz. Extracting by manifest.
+50 silly tarball no local data for string-width@https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz. Extracting by manifest.
+51 silly tarball no local data for require-directory@https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz. Extracting by manifest.
+52 silly tarball no local data for is-fullwidth-code-point@https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz. Extracting by manifest.
+53 silly tarball no local data for has-flag@https://registry.npmjs.org/has-flag/-/has-flag-4.0.0.tgz. Extracting by manifest.
+54 silly tarball no local data for escalade@https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz. Extracting by manifest.
+55 silly tarball no local data for get-caller-file@https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz. Extracting by manifest.
+56 silly tarball no local data for concurrently@https://registry.npmjs.org/concurrently/-/concurrently-9.2.5.tgz. Extracting by manifest.
+57 silly tarball no local data for emoji-regex@https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz. Extracting by manifest.
+58 silly tarball no local data for color-name@https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz. Extracting by manifest.
+59 silly tarball no local data for cliui@https://registry.npmjs.org/cliui/-/cliui-8.0.1.tgz. Extracting by manifest.
+60 silly tarball no local data for ansi-styles@https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz. Extracting by manifest.
+61 silly tarball no local data for chalk@https://registry.npmjs.org/chalk/-/chalk-4.1.2.tgz. Extracting by manifest.
+62 silly tarball no local data for color-convert@https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz. Extracting by manifest.
+63 silly tarball no local data for ansi-regex@https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz. Extracting by manifest.
+64 silly tarball no local data for supports-color@https://registry.npmjs.org/supports-color/-/supports-color-7.2.0.tgz. Extracting by manifest.
+65 http fetch GET 200 https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz 637ms (cache miss)
+66 http fetch GET 200 https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz 651ms (cache miss)
+67 http fetch GET 200 https://registry.npmjs.org/has-flag/-/has-flag-4.0.0.tgz 639ms (cache miss)
+68 http fetch GET 200 https://registry.npmjs.org/tree-kill/-/tree-kill-1.2.2.tgz 652ms (cache miss)
+69 http fetch GET 200 https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz 645ms (cache miss)
+70 http fetch GET 200 https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz 645ms (cache miss)
+71 http fetch GET 200 https://registry.npmjs.org/shell-quote/-/shell-quote-1.12.0.tgz 661ms (cache miss)
+72 http fetch GET 200 https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz 674ms (cache miss)
+73 http fetch GET 200 https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz 693ms (cache miss)
+74 http fetch GET 200 https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz 709ms (cache miss)
+75 http fetch GET 200 https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz 704ms (cache miss)
+76 http fetch GET 200 https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz 767ms (cache miss)
+77 http fetch GET 200 https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz 826ms (cache miss)
+78 http fetch GET 200 https://registry.npmjs.org/supports-color/-/supports-color-7.2.0.tgz 838ms (cache miss)
+79 http fetch GET 200 https://registry.npmjs.org/cliui/-/cliui-8.0.1.tgz 869ms (cache miss)
+80 http fetch GET 200 https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz 896ms (cache miss)
+81 http fetch GET 200 https://registry.npmjs.org/supports-color/-/supports-color-8.1.1.tgz 894ms (cache miss)
+82 http fetch GET 200 https://registry.npmjs.org/yargs-parser/-/yargs-parser-21.1.1.tgz 985ms (cache miss)
+83 http fetch GET 200 https://registry.npmjs.org/chalk/-/chalk-4.1.2.tgz 956ms (cache miss)
+84 http fetch GET 200 https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz 1142ms (cache miss)
+85 http fetch GET 200 https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz 1623ms (cache miss)
+86 http fetch GET 200 https://registry.npmjs.org/yargs/-/yargs-17.7.2.tgz 1652ms (cache miss)
+87 http fetch GET 200 https://registry.npmjs.org/npm 1847ms
+88 http fetch GET 200 https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz 1729ms (cache miss)
+89 http fetch GET 200 https://registry.npmjs.org/concurrently/-/concurrently-9.2.5.tgz 1920ms (cache miss)
+90 http fetch GET 200 https://registry.npmjs.org/rxjs/-/rxjs-7.8.2.tgz 4839ms (cache miss)
+91 silly ADD node_modules/yargs-parser
+92 silly ADD node_modules/yargs
+93 silly ADD node_modules/y18n
+94 silly ADD node_modules/wrap-ansi
+95 silly ADD node_modules/tslib
+96 silly ADD node_modules/tree-kill
+97 silly ADD node_modules/supports-color
+98 silly ADD node_modules/strip-ansi
+99 silly ADD node_modules/string-width
+100 silly ADD node_modules/shell-quote
+101 silly ADD node_modules/rxjs
+102 silly ADD node_modules/require-directory
+103 silly ADD node_modules/is-fullwidth-code-point
+104 silly ADD node_modules/has-flag
+105 silly ADD node_modules/get-caller-file
+106 silly ADD node_modules/escalade
+107 silly ADD node_modules/emoji-regex
+108 silly ADD node_modules/concurrently
+109 silly ADD node_modules/color-name
+110 silly ADD node_modules/color-convert
+111 silly ADD node_modules/cliui
+112 silly ADD node_modules/chalk
+113 silly ADD node_modules/chalk/node_modules/supports-color
+114 silly ADD node_modules/ansi-styles
+115 silly ADD node_modules/ansi-regex
+116 verbose cwd C:\Users\Dilnaz\christmas-hackathon
+117 verbose os Windows_NT 10.0.26300
+118 verbose node v22.14.0
+119 verbose npm  v10.9.2
+120 notice
+120 notice New major version of npm available! 10.9.2 -> 12.2.3
+120 notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+120 notice To update run: npm install -g npm@12.2.3
+120 notice  { force: true, [Symbol(proc-log.meta)]: true }
+121 verbose exit 0
+122 info ok

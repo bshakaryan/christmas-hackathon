@@ -17,8 +17,19 @@ export interface WishlistItem {
   comment: string;
   link: string;
   sizeNote: string;
+  imageUrl?: string;
+  price?: string;
   createdAt?: string;
   groups?: Array<{ id: string; name: string }>;
+}
+
+export interface GroupWishItem {
+  id: string;
+  title: string;
+  sizeNote: string;
+  imageUrl: string;
+  price: string;
+  shared: boolean;
 }
 
 export interface GroupSummary {
@@ -69,6 +80,7 @@ export interface MyAssignment {
   id: string;
   boughtAt: string | null;
   receivedAt: string | null;
+  letter: string;
   recipient: {
     id: string;
     name: string;
@@ -128,4 +140,68 @@ export interface AppNotification {
   body: string;
   isRead: boolean;
   createdAt: string;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  avatarUrl: string;
+}
+
+export type WrappedClue =
+  | { kind: 'fact'; text: string }
+  | { kind: 'messages'; value: number }
+  | { kind: 'bought'; value: number }
+  | { kind: 'initial'; value: string };
+
+export interface WrappedState {
+  maxAttempts: number;
+  totalClues: number;
+  clues: WrappedClue[];
+  candidates: Person[];
+  guesses: string[];
+  solved: boolean;
+  finished: boolean;
+  santa: Person | null;
+  letter: string | null;
+  correct?: boolean;
+}
+
+export interface GroupWrappedStats {
+  members: number;
+  gifts: number;
+  bought: number;
+  received: number;
+  messages: number;
+  letters: number;
+  thanks: number;
+  played: number;
+  solved: number;
+  firstTry: number;
+  awards: Array<{ code: 'sherlock' | 'disguise' | 'fastest' | 'chatty' | 'poet'; people: Person[] }>;
+}
+
+export interface GiftPool {
+  id: string;
+  title: string;
+  targetAmount: number;
+  forName: string | null;
+  pledged: number;
+  paid: number;
+  contributors: number;
+  isMine: boolean;
+  myContribution: { amount: number; paid: boolean } | null;
+}
+
+export interface GroupInvite {
+  id: string;
+  name: string;
+  contact: string;
+  joined: boolean;
+}
+
+export interface GiftIdea {
+  title: string;
+  price: string;
+  why: string;
 }

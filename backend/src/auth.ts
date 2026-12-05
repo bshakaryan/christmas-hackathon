@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import type { Request, Response, NextFunction } from 'express';
-import type { DatabaseSync } from 'node:sqlite';
+import type { Db } from './db.js';
 
 export interface TelegramInitUser {
   id: number;
@@ -118,7 +118,7 @@ export interface AuthedRequest extends Request {
   userId?: string;
 }
 
-export function createAuthMiddleware(db: DatabaseSync, jwtSecret: string) {
+export function createAuthMiddleware(db: Db, jwtSecret: string) {
   return function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
     const header = req.headers.authorization;
     const token = header?.startsWith('Bearer ') ? header.slice(7).trim() : null;
