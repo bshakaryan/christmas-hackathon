@@ -36,6 +36,9 @@ const DICT = {
     linkLabel: 'Ссылка',
     commentLabel: 'Комментарий',
     commentPlaceholder: 'Любые уточнения и пожелания',
+    additionalPrefix: 'Детали:',
+    commentsPrefix: 'Комментарий:',
+    openLink: 'Открыть ссылку',
 
     joinGroupTitle: 'Вход в группу',
     enterCode: 'Введите код',
@@ -108,6 +111,9 @@ const DICT = {
     linkLabel: 'Link',
     commentLabel: 'Comment',
     commentPlaceholder: 'Any wishes and clarifications',
+    additionalPrefix: 'Additional:',
+    commentsPrefix: 'Comments:',
+    openLink: 'Open link',
 
     joinGroupTitle: 'Join Group',
     enterCode: 'Enter Code',
@@ -180,6 +186,9 @@ const DICT = {
     linkLabel: 'Сілтеме',
     commentLabel: 'Түсініктеме',
     commentPlaceholder: 'Кез келген тілек пен нақтылау',
+    additionalPrefix: 'Қосымша:',
+    commentsPrefix: 'Түсініктеме:',
+    openLink: 'Сілтемені ашу',
 
     joinGroupTitle: 'Топқа кіру',
     enterCode: 'Кодты енгізіңіз',

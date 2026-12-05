@@ -1,10 +1,228 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink, Plus } from 'lucide-react';
 import { AppHeader, DraggableBottomSheet, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
 import type { WishlistItem } from '../types';
+
+interface SwipeableWishCardProps {
+  item: WishlistItem;
+  isOpen: boolean;
+  onSwipeOpen: (id: string | null) => void;
+  onEdit: (item: WishlistItem) => void;
+  onDelete: (id: string) => Promise<void>;
+}
+
+const REVEAL_WIDTH = 88;
+const FULL_DELETE_THRESHOLD = 170;
+
+function SwipeableWishCard({
+  item,
+  isOpen,
+  onSwipeOpen,
+  onEdit,
+  onDelete,
+}: SwipeableWishCardProps) {
+  const { t } = useI18n();
+  const [offsetX, setOffsetX] = useState(isOpen ? -REVEAL_WIDTH : 0);
+  const [dragging, setDragging] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const startXRef = useRef(0);
+  const startYRef = useRef(0);
+  const baseOffsetRef = useRef(0);
+  const axisLockRef = useRef<'none' | 'x' | 'y'>('none');
+
+  useEffect(() => {
+    if (!dragging && !deleting) {
+      setOffsetX(isOpen ? -REVEAL_WIDTH : 0);
+    }
+  }, [isOpen, dragging, deleting]);
+
+  async function commitDelete() {
+    if (deleting) return;
+    triggerHaptic('medium');
+    setDeleting(true);
+    const width = cardRef.current?.offsetWidth || 360;
+    setOffsetX(-width);
+    setTimeout(() => {
+      void onDelete(item.id);
+    }, 200);
+  }
+
+  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (deleting) return;
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    startXRef.current = e.clientX;
+    startYRef.current = e.clientY;
+    baseOffsetRef.current = isOpen ? -REVEAL_WIDTH : 0;
+    axisLockRef.current = 'none';
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging || deleting) return;
+    const dx = e.clientX - startXRef.current;
+    const dy = e.clientY - startYRef.current;
+
+    if (axisLockRef.current === 'none') {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      axisLockRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (axisLockRef.current === 'x') {
+        onSwipeOpen(item.id);
+      }
+    }
+
+    if (axisLockRef.current !== 'x') return;
+
+    const width = cardRef.current?.offsetWidth || 360;
+    const next = Math.min(0, Math.max(-width, baseOffsetRef.current + dx));
+    setOffsetX(next);
+  }
+
+  function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging || deleting) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setDragging(false);
+
+    if (axisLockRef.current !== 'x') {
+      if (isOpen) {
+        onSwipeOpen(null);
+        setOffsetX(0);
+      }
+      return;
+    }
+
+    const width = cardRef.current?.offsetWidth || 360;
+    const fullLimit = Math.max(FULL_DELETE_THRESHOLD, width * 0.46);
+
+    if (offsetX <= -fullLimit) {
+      void commitDelete();
+    } else if (offsetX <= -REVEAL_WIDTH * 0.45) {
+      setOffsetX(-REVEAL_WIDTH);
+      onSwipeOpen(item.id);
+    } else {
+      setOffsetX(0);
+      onSwipeOpen(null);
+    }
+  }
+
+  return (
+    <div ref={cardRef} className={`tg-wish-swipe-wrap ${deleting ? 'deleting' : ''}`}>
+      <button
+        type="button"
+        className="tg-wish-delete-bg"
+        aria-label={t('delete')}
+        onClick={() => void commitDelete()}
+      >
+        <div className="tg-wish-delete-icon-box">
+          <img
+            src="/assets/figma/delete_24.svg"
+            alt="Delete"
+            style={{ width: 24, height: 24, display: 'block' }}
+          />
+        </div>
+      </button>
+
+      <div
+        className="tg-wish-card"
+        style={{
+          transform: `translateX(${offsetX}px)`,
+          transition: dragging ? 'none' : 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <h3
+            style={{
+              margin: 0,
+              fontSize: 15,
+              fontWeight: 600,
+              lineHeight: '20px',
+              letterSpacing: '-0.23px',
+              color: '#000000',
+            }}
+          >
+            {item.title}
+          </h3>
+          <button
+            type="button"
+            className="tg-icon-btn"
+            aria-label="Edit"
+            onClick={() => {
+              triggerHaptic('light');
+              onEdit(item);
+            }}
+          >
+            <img
+              src="/assets/figma/edit_24.svg"
+              alt="Edit"
+              style={{ width: 24, height: 24, display: 'block' }}
+            />
+          </button>
+        </div>
+
+        {item.sizeNote && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: 15,
+              lineHeight: '22px',
+              letterSpacing: '0.15px',
+              color: '#a2acb0',
+            }}
+          >
+            {t('additionalPrefix')} {item.sizeNote}
+          </p>
+        )}
+
+        {item.comment && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: 15,
+              lineHeight: '22px',
+              letterSpacing: '0.15px',
+              color: '#a2acb0',
+            }}
+          >
+            {t('commentsPrefix')} {item.comment}
+          </p>
+        )}
+
+        {item.link && (
+          <a
+            href={item.link.startsWith('http') ? item.link : `https://${item.link}`}
+            target="_blank"
+            rel="noreferrer"
+            style={{
+              marginTop: 4,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--link_color)',
+              textDecoration: 'none',
+              alignSelf: 'flex-start',
+            }}
+          >
+            <ExternalLink size={14} />
+            <span>{t('openLink')}</span>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function WishlistScreen() {
   const { t } = useI18n();
@@ -14,6 +232,7 @@ export function WishlistScreen() {
   const [loading, setLoading] = useState(true);
   const [giftSheetOpen, setGiftSheetOpen] = useState(false);
   const [editing, setEditing] = useState<WishlistItem | null>(null);
+  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
 
   const [notSheetOpen, setNotSheetOpen] = useState(false);
   const avoidTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -69,12 +288,14 @@ export function WishlistScreen() {
 
   function openNotSheet() {
     triggerHaptic('light');
+    setOpenSwipeId(null);
     setAvoidNote(savedAvoid);
     setError('');
     setNotSheetOpen(true);
   }
 
   function openNewForm() {
+    setOpenSwipeId(null);
     setEditing(null);
     setTitle('');
     setSizeNote('');
@@ -85,6 +306,7 @@ export function WishlistScreen() {
   }
 
   function openEditForm(item: WishlistItem) {
+    setOpenSwipeId(null);
     setEditing(item);
     setTitle(item.title);
     setSizeNote(item.sizeNote);
@@ -128,6 +350,7 @@ export function WishlistScreen() {
     try {
       await apiRequest(`/wishlist/${itemId}`, { method: 'DELETE' });
       setItems((prev) => prev.filter((it) => it.id !== itemId));
+      if (openSwipeId === itemId) setOpenSwipeId(null);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -193,68 +416,14 @@ export function WishlistScreen() {
           </div>
         ) : (
           items.map((item) => (
-            <div
+            <SwipeableWishCard
               key={item.id}
-              className="tg-card-ios"
-              style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{item.title}</h3>
-                  {item.sizeNote && (
-                    <span className="tg-chip open" style={{ marginTop: 6 }}>
-                      {item.sizeNote}
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <button
-                    type="button"
-                    className="tg-icon-btn"
-                    onClick={() => openEditForm(item)}
-                    title="Edit"
-                  >
-                    <Pencil size={17} />
-                  </button>
-                  <button
-                    type="button"
-                    className="tg-icon-btn"
-                    style={{ color: 'var(--festive-red)' }}
-                    onClick={() => handleDelete(item.id)}
-                    title="Delete"
-                  >
-                    <Trash2 size={17} />
-                  </button>
-                </div>
-              </div>
-
-              {item.comment && (
-                <p style={{ margin: '2px 0 0', fontSize: 14, color: 'var(--subtitle_text_color)', lineHeight: '20px' }}>
-                  {item.comment}
-                </p>
-              )}
-
-              {item.link && (
-                <a
-                  href={item.link.startsWith('http') ? item.link : `https://${item.link}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    marginTop: 4,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: 'var(--link_color)',
-                    textDecoration: 'none',
-                  }}
-                >
-                  <ExternalLink size={14} />
-                  <span>Открыть ссылку</span>
-                </a>
-              )}
-            </div>
+              item={item}
+              isOpen={openSwipeId === item.id}
+              onSwipeOpen={setOpenSwipeId}
+              onEdit={openEditForm}
+              onDelete={handleDelete}
+            />
           ))
         )}
       </div>
