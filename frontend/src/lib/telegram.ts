@@ -26,6 +26,8 @@ export interface TelegramWebApp {
     selectionChanged(): void;
   };
   openTelegramLink?(url: string): void;
+  isVersionAtLeast?(version: string): boolean;
+  shareMessage?(msgId: string, callback?: (sent: boolean) => void): void;
 }
 
 declare global {
