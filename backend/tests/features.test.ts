@@ -498,3 +498,41 @@ test('dates are validated on create and on edit', async () => {
   });
   assert.equal(editPast.status, 400);
 });
+
+test('character and gift title end up in the final scene', async () => {
+  const h = createTestHarness();
+  const users = await registerUsers(h.app, ['Org', 'Bob', 'Carol']);
+  const [org, bob] = users;
+  const group = await makeGroup(h, org.token);
+  await join(h, group.inviteCode, users.slice(1).map((u) => u.token));
+  await invokeApp(h.app, `/api/groups/${group.id}/draw`, { method: 'POST', token: org.token });
+
+  const santa = await findSantaOf(h, group.id, bob.id, users.filter((u) => u.id !== bob.id));
+  const badChar = await invokeApp(h.app, '/api/auth/me', {
+    method: 'PATCH',
+    token: santa.token,
+    body: JSON.stringify({ character: 'dragon' }),
+  });
+  assert.equal(badChar.status, 400);
+  await invokeApp(h.app, '/api/auth/me', {
+    method: 'PATCH',
+    token: santa.token,
+    body: JSON.stringify({ character: 'penguin' }),
+  });
+  await invokeApp(h.app, `/api/groups/${group.id}/mark-bought`, {
+    method: 'POST',
+    token: santa.token,
+    body: JSON.stringify({ giftTitle: 'Плед с рукавами' }),
+  });
+
+  await invokeApp(h.app, `/api/groups/${group.id}/reveal`, { method: 'POST', token: org.token });
+  const before = await invokeApp(h.app, `/api/groups/${group.id}/wrapped`, { token: bob.token });
+  assert.equal(before.json.scene, null);
+
+  const done = await invokeApp(h.app, `/api/groups/${group.id}/wrapped/give-up`, { method: 'POST', token: bob.token });
+  const scene = done.json.scene as Record<string, string>;
+  assert.equal(scene.character, 'penguin');
+  assert.equal(scene.giftTitle, 'Плед с рукавами');
+  assert.equal(scene.recipientName, 'Bob');
+  assert.equal(scene.groupName, 'Семья');
+});

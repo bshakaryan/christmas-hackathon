@@ -4,11 +4,12 @@ import { apiRequest } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { createJinglePlayer, type JinglePlayer } from '../../lib/jingle';
 import { triggerHaptic } from '../../lib/telegram';
+import { GiftScene } from '../../scene/GiftScene';
 import type { WrappedClue, WrappedState } from '../../types';
 
-type Step = 'intro' | 'clue' | 'reveal' | 'letter';
-const STEPS: Step[] = ['intro', 'clue', 'reveal', 'letter'];
-const THEMES: Record<Step, string> = { intro: 'ice', clue: 'blue', reveal: 'red', letter: 'stripes' };
+type Step = 'intro' | 'clue' | 'reveal' | 'letter' | 'scene';
+const STEPS: Step[] = ['intro', 'clue', 'reveal', 'letter', 'scene'];
+const THEMES: Record<Step, string> = { intro: 'ice', clue: 'blue', reveal: 'red', letter: 'stripes', scene: 'night' };
 
 const CONFETTI_COLORS = ['#fde68a', '#f7c3cf', '#ffffff', '#e2342b', '#1f6b3a', '#fbf3e4'];
 
@@ -390,7 +391,22 @@ export function SantaWrapped({ groupId, onClose }: SantaWrappedProps) {
             </>
           )}
 
-          <button type="button" className="wrapped-btn" onClick={close} style={{ marginTop: 'auto' }}>
+          <button
+            type="button"
+            className="wrapped-btn"
+            onClick={() => (game.scene ? setStep('scene') : close())}
+            style={{ marginTop: 'auto' }}
+          >
+            {game.scene ? t('wrNext') : t('wrDone')}
+          </button>
+        </div>
+      )}
+
+      {game?.scene && step === 'scene' && (
+        <div className="wrapped-slide" key="scene" style={{ justifyContent: 'flex-start' }}>
+          <span className="wrapped-kicker">05 — {t('sceneKicker')}</span>
+          <GiftScene scene={game.scene} musicOn={musicOn} />
+          <button type="button" className="wrapped-btn" onClick={close}>
             {t('wrDone')}
           </button>
         </div>

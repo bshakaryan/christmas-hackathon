@@ -43,8 +43,12 @@ interface UserRow {
   avatar_url: string;
   avoid_note: string;
   is_onboarded: number;
+  character: string | null;
   created_at: string;
 }
+
+// персонажи для финальной сцены Santa Wrapped (рисуются на фронте)
+export const CHARACTERS = ['deer', 'snowman', 'penguin', 'elf', 'bear', 'cat'] as const;
 
 function serializeUser(u: UserRow) {
   return {
@@ -57,6 +61,7 @@ function serializeUser(u: UserRow) {
     avatarUrl: u.avatar_url,
     avoidNote: u.avoid_note,
     isOnboarded: u.is_onboarded === 1,
+    character: u.character ?? null,
     createdAt: u.created_at,
   };
 }
@@ -198,6 +203,7 @@ export function createApp(
     avatarUrl: z.string().max(2_000_000).optional(),
     avoidNote: z.string().max(1000).optional(),
     isOnboarded: z.boolean().optional(),
+    character: z.enum(CHARACTERS).optional(),
   });
 
   app.patch('/api/auth/me', requireAuth, (req: AuthedRequest, res) => {
@@ -215,8 +221,8 @@ export function createApp(
       parsed.data.isOnboarded !== undefined ? (parsed.data.isOnboarded ? 1 : 0) : current.is_onboarded;
 
     db.prepare(
-      'UPDATE users SET name = ?, avatar_url = ?, avoid_note = ?, is_onboarded = ? WHERE id = ?',
-    ).run(nextName, nextAvatar, nextAvoid, nextOnboarded, req.userId!);
+      'UPDATE users SET name = ?, avatar_url = ?, avoid_note = ?, is_onboarded = ?, character = ? WHERE id = ?',
+    ).run(nextName, nextAvatar, nextAvoid, nextOnboarded, parsed.data.character ?? current.character, req.userId!);
 
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.userId!) as unknown as UserRow;
     res.json({ user: serializeUser(updated) });
@@ -905,7 +911,7 @@ export function createApp(
     const assignment = db
       .prepare(
         `SELECT a.id, a.receiver_id, a.bought_at as boughtAt, a.received_at as receivedAt,
-                a.santa_letter as letter,
+                a.santa_letter as letter, a.gift_title as giftTitle,
                 u.name as recipientName, u.avatar_url as recipientAvatar,
                 COALESCE(gm.avoid_note, u.avoid_note) as recipientAvoid
          FROM assignments a
@@ -920,6 +926,7 @@ export function createApp(
           boughtAt: string | null;
           receivedAt: string | null;
           letter: string | null;
+          giftTitle: string | null;
           recipientName: string;
           recipientAvatar: string;
           recipientAvoid: string;
@@ -949,6 +956,7 @@ export function createApp(
         boughtAt: assignment.boughtAt,
         receivedAt: assignment.receivedAt,
         letter: assignment.letter ?? '',
+        giftTitle: assignment.giftTitle ?? '',
         recipient: {
           id: assignment.receiver_id,
           name: assignment.recipientName,
@@ -1002,6 +1010,12 @@ export function createApp(
 
     const boughtAt = assignment.bought_at ? null : new Date().toISOString();
     db.prepare('UPDATE assignments SET bought_at = ? WHERE id = ?').run(boughtAt, assignment.id);
+
+    // что именно подарил — попадёт в финальную сцену у получателя
+    const giftTitle = z.string().trim().max(80).optional().safeParse(req.body?.giftTitle);
+    if (boughtAt && giftTitle.success && giftTitle.data) {
+      db.prepare('UPDATE assignments SET gift_title = ? WHERE id = ?').run(giftTitle.data, assignment.id);
+    }
 
     if (boughtAt) {
       const g = db.prepare('SELECT name FROM groups WHERE id = ?').get(groupId) as { name: string };

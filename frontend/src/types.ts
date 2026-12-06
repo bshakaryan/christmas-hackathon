@@ -8,6 +8,7 @@ export interface User {
   avatarUrl: string;
   avoidNote: string;
   isOnboarded: boolean;
+  character?: string | null;
   createdAt: string;
 }
 
@@ -81,6 +82,7 @@ export interface MyAssignment {
   boughtAt: string | null;
   receivedAt: string | null;
   letter: string;
+  giftTitle: string;
   recipient: {
     id: string;
     name: string;
@@ -164,6 +166,13 @@ export interface WrappedState {
   finished: boolean;
   santa: Person | null;
   letter: string | null;
+  scene: {
+    santaName: string;
+    character: string | null;
+    recipientName: string;
+    giftTitle: string;
+    groupName: string;
+  } | null;
   correct?: boolean;
 }
 

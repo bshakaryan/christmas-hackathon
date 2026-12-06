@@ -16,6 +16,7 @@ interface AssignmentRow {
   giver_id: string;
   bought_at: string | null;
   santa_letter: string | null;
+  gift_title: string | null;
 }
 
 interface GuessRow {
@@ -176,7 +177,7 @@ export function registerWrappedRoutes(
     }
     const assignment = db
       .prepare(
-        `SELECT id, giver_id, bought_at, santa_letter FROM assignments
+        `SELECT id, giver_id, bought_at, santa_letter, gift_title FROM assignments
          WHERE group_id = ? AND receiver_id = ?`,
       )
       .get(groupId, userId) as AssignmentRow | undefined;
@@ -201,11 +202,24 @@ export function registerWrappedRoutes(
 
     const visibleClues = finished ? clues : clues.slice(0, Math.min(guesses.length + 1, clues.length));
 
-    let santa = null;
+    type Santa = { id: string; name: string; avatarUrl: string; character: string | null };
+    let santa: Santa | null = null;
+    let scene = null;
     if (finished) {
-      santa = db
-        .prepare('SELECT id, name, avatar_url as avatarUrl FROM users WHERE id = ?')
-        .get(a.giver_id);
+      const row = db
+        .prepare('SELECT id, name, avatar_url as avatarUrl, character FROM users WHERE id = ?')
+        .get(a.giver_id) as Santa | undefined;
+      santa = row ?? null;
+      const me = db.prepare('SELECT name FROM users WHERE id = ?').get(userId) as { name: string };
+      const group = db.prepare('SELECT name FROM groups WHERE id = ?').get(groupId) as { name: string };
+      // всё для финальной сцены: кто, кому, что и в какой группе
+      scene = {
+        santaName: row?.name ?? '',
+        character: row?.character ?? null,
+        recipientName: me.name,
+        giftTitle: a.gift_title ?? '',
+        groupName: group.name,
+      };
     }
 
     return {
@@ -217,6 +231,7 @@ export function registerWrappedRoutes(
       solved,
       finished,
       santa,
+      scene,
       letter: finished ? a.santa_letter || '' : null,
     };
   }

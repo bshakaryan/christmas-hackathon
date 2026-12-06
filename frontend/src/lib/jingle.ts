@@ -33,11 +33,14 @@ const BEAT = 0.26; // секунды на четверть — весело, н�
 export interface JinglePlayer {
   start(): void;
   stop(): void;
+  // звук в виде потока — чтобы записать его в видео вместе с картинкой
+  stream(): MediaStream | null;
 }
 
 export function createJinglePlayer(): JinglePlayer {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
+  let recorderOut: MediaStreamAudioDestinationNode | null = null;
   let timer: number | undefined;
 
   function bell(freq: number, at: number, length: number) {
@@ -88,6 +91,15 @@ export function createJinglePlayer(): JinglePlayer {
       void ctx?.close();
       ctx = null;
       master = null;
+      recorderOut = null;
+    },
+    stream() {
+      if (!ctx || !master) return null;
+      if (!recorderOut) {
+        recorderOut = ctx.createMediaStreamDestination();
+        master.connect(recorderOut);
+      }
+      return recorderOut.stream;
     },
   };
 }

@@ -163,6 +163,8 @@ function migrate(db: Db) {
   addColumn(db, 'wishlist_items', 'price', "TEXT NOT NULL DEFAULT ''");
   addColumn(db, 'group_members', 'avoid_note', 'TEXT');
   addColumn(db, 'assignments', 'santa_letter', 'TEXT');
+  addColumn(db, 'assignments', 'gift_title', 'TEXT');
+  addColumn(db, 'users', 'character', 'TEXT');
 
   db.exec(`
     -- какие позиции личного вишлиста видны в конкретной группе

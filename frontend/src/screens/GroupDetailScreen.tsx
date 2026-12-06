@@ -38,7 +38,7 @@ import { GroupWishlistCard } from './group/GroupWishlistCard';
 import { GroupWrapped } from './group/GroupWrapped';
 import { MembersCard } from './group/MembersCard';
 import { PoolsCard } from './group/PoolsCard';
-import { ElfAiSheet, LetterSheet } from './group/SantaHelpers';
+import { ElfAiSheet, GiftPickSheet, LetterSheet } from './group/SantaHelpers';
 import { SantaWrapped } from './group/SantaWrapped';
 import { SecretFactsCard } from './group/SecretFactsCard';
 
@@ -104,6 +104,7 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
   const bannerRef = useRef<HTMLDivElement | null>(null);
 
   const [letterOpen, setLetterOpen] = useState(false);
+  const [giftPickOpen, setGiftPickOpen] = useState(false);
   const [elfOpen, setElfOpen] = useState(false);
   const [wrappedOpen, setWrappedOpen] = useState(false);
   const [groupWrappedOpen, setGroupWrappedOpen] = useState(false);
@@ -663,7 +664,14 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
                 type="button"
                 className="tg-button-ios"
                 disabled={actionBusy}
-                onClick={() => void runAction(() => apiRequest(`/groups/${groupId}/mark-bought`, { method: 'POST' }))}
+                onClick={() => {
+                  // снимаем отметку сразу, а при покупке спрашиваем, что именно подарил
+                  if (assignment.boughtAt) {
+                    void runAction(() => apiRequest(`/groups/${groupId}/mark-bought`, { method: 'POST' }));
+                  } else {
+                    setGiftPickOpen(true);
+                  }
+                }}
                 style={{ background: assignment.boughtAt ? 'var(--festive-green)' : 'var(--button_color)' }}
               >
                 <CheckCircle2 size={18} />
@@ -930,6 +938,21 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
             onSaved={(text) => setAssignment((prev) => (prev ? { ...prev, letter: text } : prev))}
           />
           <ElfAiSheet groupId={groupId} open={elfOpen} onClose={() => setElfOpen(false)} />
+          <GiftPickSheet
+            open={giftPickOpen}
+            options={assignment.recipient.wishlist.map((w) => w.title)}
+            busy={actionBusy}
+            onClose={() => setGiftPickOpen(false)}
+            onConfirm={(giftTitle) => {
+              setGiftPickOpen(false);
+              void runAction(() =>
+                apiRequest(`/groups/${groupId}/mark-bought`, {
+                  method: 'POST',
+                  body: JSON.stringify(giftTitle ? { giftTitle } : {}),
+                }),
+              );
+            }}
+          />
         </>
       )}
 

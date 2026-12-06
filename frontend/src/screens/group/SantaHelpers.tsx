@@ -143,3 +143,71 @@ export function ElfAiSheet({ groupId, open, onClose }: { groupId: string; open: 
     </DraggableBottomSheet>
   );
 }
+
+interface GiftPickSheetProps {
+  open: boolean;
+  options: string[];
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (giftTitle: string) => void;
+}
+
+// при «Подарок куплен» Санта говорит, что именно подарил — для финальной сцены
+export function GiftPickSheet({ open, options, busy, onClose, onConfirm }: GiftPickSheetProps) {
+  const { t } = useI18n();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [custom, setCustom] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setPicked(options[0] ?? null);
+      setCustom('');
+    }
+    // сбрасываем выбор только при открытии шторки
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const value = picked === null ? custom.trim() : picked;
+
+  return (
+    <DraggableBottomSheet open={open} onClose={onClose} title={t('giftPickTitle')} ariaLabel={t('giftPickTitle')}>
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>
+        <p className="section-hint" style={{ margin: 0, textAlign: 'center' }}>
+          {t('giftPickHint')}
+        </p>
+        {options.map((title) => (
+          <button
+            key={title}
+            type="button"
+            className={`gift-choice ${picked === title ? 'selected' : ''}`}
+            onClick={() => setPicked(title)}
+          >
+            🎁 {title}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`gift-choice ${picked === null ? 'selected' : ''}`}
+          onClick={() => setPicked(null)}
+        >
+          ✏️ {t('giftPickOther')}
+        </button>
+        {picked === null && (
+          <OutlinedInput
+            label={t('giftPickOther')}
+            inputBg="#ffffff"
+            maxLength={80}
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+          />
+        )}
+        <button type="button" className="tg-button-ios" disabled={busy} onClick={() => onConfirm(value)}>
+          {t('markBought')}
+        </button>
+        <button type="button" className="tg-button-ios secondary" disabled={busy} onClick={() => onConfirm('')}>
+          {t('giftPickSkip')}
+        </button>
+      </div>
+    </DraggableBottomSheet>
+  );
+}
