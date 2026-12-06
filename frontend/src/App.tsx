@@ -28,6 +28,7 @@ export default function App() {
 
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
+  const [groupsLoaded, setGroupsLoaded] = useState(false);
 
   const [selectedChat, setSelectedChat] = useState<{
     groupId: string;
@@ -146,11 +147,12 @@ export default function App() {
     void bootstrap();
   }, []);
 
-  async function refreshGroups() {
-    setLoadingGroups(true);
+  async function refreshGroups(showLoader = !groupsLoaded) {
+    if (showLoader) setLoadingGroups(true);
     try {
       const res = await apiRequest<{ groups: GroupSummary[] }>('/groups');
       setGroups(res.groups);
+      setGroupsLoaded(true);
     } finally {
       setLoadingGroups(false);
     }
@@ -190,6 +192,7 @@ export default function App() {
     setStoredToken(null);
     setUser(null);
     setGroups([]);
+    setGroupsLoaded(false);
     setSelectedChat(null);
     setSubView({ type: 'none' });
     setActiveTab('groups');
@@ -231,15 +234,22 @@ export default function App() {
       <div className={`tg-app-shell grouped-bg ${keyboardOpen ? 'keyboard-open' : ''}`}>
         {snowEnabled && <SnowOverlay />}
 
-        {activeTab === 'groups' && subView.type === 'none' && (
+        <div
+          style={{
+            display: activeTab === 'groups' && subView.type === 'none' ? 'flex' : 'none',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
+          }}
+        >
           <GroupsScreen
             groups={groups}
-            loading={loadingGroups}
+            loading={loadingGroups && !groupsLoaded}
             onJoinClick={() => setSubView({ type: 'join' })}
             onCreateClick={() => setSubView({ type: 'create' })}
             onOpenGroup={(groupId) => setSubView({ type: 'group', groupId })}
           />
-        )}
+        </div>
 
         {activeTab === 'groups' && subView.type === 'join' && (
           <JoinGroupScreen
@@ -285,17 +295,41 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'wishlist' && <WishlistScreen />}
+        <div
+          style={{
+            display: activeTab === 'wishlist' ? 'flex' : 'none',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
+          }}
+        >
+          <WishlistScreen isActive={activeTab === 'wishlist'} />
+        </div>
 
-        {activeTab === 'chats' && (
+        <div
+          style={{
+            display: activeTab === 'chats' ? 'flex' : 'none',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
+          }}
+        >
           <ChatsScreen
+            isActive={activeTab === 'chats'}
             selectedThread={selectedChat}
             onSelectThread={setSelectedChat}
             onUnreadChange={setUnreadChats}
           />
-        )}
+        </div>
 
-        {activeTab === 'profile' && (
+        <div
+          style={{
+            display: activeTab === 'profile' ? 'flex' : 'none',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
+          }}
+        >
           <ProfileScreen
             user={user}
             snowEnabled={snowEnabled}
@@ -303,7 +337,7 @@ export default function App() {
             onUserUpdated={setUser}
             onSignOut={handleSignOut}
           />
-        )}
+        </div>
 
         {!(activeTab === 'chats' && selectedChat) && (
           <TabBar

@@ -7,12 +7,14 @@ import { triggerHaptic } from '../lib/telegram';
 import type { ChatMessage, ChatThread } from '../types';
 
 interface ChatsScreenProps {
+  isActive?: boolean;
   selectedThread: { groupId: string; role: 'to-recipient' | 'from-santa' } | null;
   onSelectThread: (thread: { groupId: string; role: 'to-recipient' | 'from-santa' } | null) => void;
   onUnreadChange: (unread: number) => void;
 }
 
 export function ChatsScreen({
+  isActive = true,
   selectedThread,
   onSelectThread,
   onUnreadChange,
@@ -28,6 +30,9 @@ export function ChatsScreen({
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const threadCacheRef = useRef<
+    Map<string, { peerTitle: string; peerAvatar: string | null; groupName: string; messages: ChatMessage[] }>
+  >(new Map());
 
   async function loadThreads() {
     try {
@@ -48,10 +53,17 @@ export function ChatsScreen({
         groupName: string;
         messages: ChatMessage[];
       }>(`/groups/${groupId}/chat/${role}`);
-      setPeerTitle(res.peerTitle);
-      setPeerAvatar(res.peerAvatar ?? null);
-      setGroupName(res.groupName);
-      setMessages(res.messages);
+      const payload = {
+        peerTitle: res.peerTitle,
+        peerAvatar: res.peerAvatar ?? null,
+        groupName: res.groupName,
+        messages: res.messages,
+      };
+      threadCacheRef.current.set(`${groupId}:${role}`, payload);
+      setPeerTitle(payload.peerTitle);
+      setPeerAvatar(payload.peerAvatar);
+      setGroupName(payload.groupName);
+      setMessages(payload.messages);
     } catch {
       onSelectThread(null);
       void loadThreads();
@@ -67,8 +79,24 @@ export function ChatsScreen({
   }, []);
 
   useEffect(() => {
+    if (isActive) {
+      void loadThreads();
+    }
+  }, [isActive]);
+
+  useEffect(() => {
     if (!selectedThread) return;
-    setPeerAvatar(null);
+    const cacheKey = `${selectedThread.groupId}:${selectedThread.role}`;
+    const cached = threadCacheRef.current.get(cacheKey);
+    if (cached) {
+      setPeerTitle(cached.peerTitle);
+      setPeerAvatar(cached.peerAvatar);
+      setGroupName(cached.groupName);
+      setMessages(cached.messages);
+    } else {
+      setPeerAvatar(null);
+      setMessages([]);
+    }
     void loadMessages(selectedThread.groupId, selectedThread.role);
     const timer = setInterval(() => {
       void loadMessages(selectedThread.groupId, selectedThread.role);

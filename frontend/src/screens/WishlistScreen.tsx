@@ -261,7 +261,7 @@ function SwipeableWishCard({
   );
 }
 
-export function WishlistScreen() {
+export function WishlistScreen({ isActive = true }: { isActive?: boolean }) {
   const { t } = useI18n();
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [avoidNote, setAvoidNote] = useState('');
@@ -286,23 +286,32 @@ export function WishlistScreen() {
   const [avoidSaving, setAvoidSaving] = useState(false);
   const [error, setError] = useState('');
 
-  async function loadWishlist() {
-    setLoading(true);
+  const hasLoadedRef = useRef(false);
+
+  async function loadWishlist(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const res = await apiRequest<{ items: WishlistItem[]; avoidNote: string }>('/wishlist');
       setItems(res.items);
       setAvoidNote(res.avoidNote || '');
       setSavedAvoid(res.avoidNote || '');
+      hasLoadedRef.current = true;
     } catch (err) {
-      setError((err as Error).message);
+      if (!silent) setError((err as Error).message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }
 
   useEffect(() => {
-    void loadWishlist();
+    void loadWishlist(false);
   }, []);
+
+  useEffect(() => {
+    if (isActive && hasLoadedRef.current) {
+      void loadWishlist(true);
+    }
+  }, [isActive]);
 
   function syncTextareaHeight(el: HTMLTextAreaElement | null, minH = 80, maxH = 260) {
     if (!el) return;
