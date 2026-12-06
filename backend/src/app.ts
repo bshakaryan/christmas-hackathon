@@ -18,6 +18,7 @@ import { registerGiftIdeaRoutes, type AiConfig } from './giftIdeas.js';
 import { registerLinkPreviewRoute } from './linkPreview.js';
 import { matchInviteOnJoin, registerCorporateRoutes } from './corporate.js';
 import { registerPoolRoutes } from './pools.js';
+import { registerAvatarRoute } from './avatar.js';
 
 export interface AppConfig {
   jwtSecret: string;
@@ -94,11 +95,12 @@ export function createApp(
     res.json({ ok: true, service: 'secret-santa-api' });
   });
 
-  // фронту нужно знать, на какого бота вести ссылки-приглашения
+  // фронту нужно знать, на какого бота вести ссылки и показывать ли демо-вход
   app.get('/api/config', (_req, res) => {
     res.json({
       botUsername: notifier.botUsername?.() ?? null,
       miniAppShortName: config.miniAppShortName ?? null,
+      demoLogin: config.allowDevAuth,
     });
   });
 
@@ -1582,6 +1584,7 @@ export function createApp(
   registerLinkPreviewRoute(app, requireAuth);
   registerCorporateRoutes(app, db, requireAuth);
   registerPoolRoutes(app, db, requireAuth);
+  registerAvatarRoute(app, db);
 
   return app;
 }

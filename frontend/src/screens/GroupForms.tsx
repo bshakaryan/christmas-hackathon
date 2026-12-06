@@ -265,20 +265,21 @@ interface CreateGroupScreenProps {
 }
 
 const COVER_PRESETS = [
+  { label: 'Праздник', url: '/assets/figma/card_cover.png' },
   {
-    label: 'Winter Pine',
+    label: 'Ёлка',
     url:
       'data:image/svg+xml;utf8,' +
       encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320" viewBox="0 0 800 320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f766e"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient></defs><rect width="800" height="320" fill="url(#g)"/><circle cx="140" cy="70" r="90" fill="rgba(255,255,255,0.12)"/><circle cx="680" cy="240" r="120" fill="rgba(255,255,255,0.10)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="84">🎄</text></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320" viewBox="0 0 800 320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1f663f"/><stop offset="100%" stop-color="#0f3d26"/></linearGradient></defs><rect width="800" height="320" fill="url(#g)"/><g fill="rgba(255,255,255,0.55)"><circle cx="80" cy="60" r="4"/><circle cx="220" cy="250" r="5"/><circle cx="330" cy="90" r="3"/><circle cx="520" cy="40" r="4"/><circle cx="640" cy="210" r="5"/><circle cx="740" cy="110" r="3"/><circle cx="150" cy="170" r="3"/><circle cx="460" cy="270" r="4"/></g><path d="M0 270 Q200 230 400 262 T800 250 V320 H0Z" fill="#fbf3e4"/><text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" font-size="96">🎄</text></svg>',
       ),
   },
   {
-    label: 'Festive Red',
+    label: 'Ночь',
     url:
       'data:image/svg+xml;utf8,' +
       encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320" viewBox="0 0 800 320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="800" height="320" fill="url(#g)"/><circle cx="650" cy="80" r="95" fill="rgba(255,255,255,0.14)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="84">🎁</text></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320" viewBox="0 0 800 320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1d3a5c"/><stop offset="100%" stop-color="#0f1f38"/></linearGradient></defs><rect width="800" height="320" fill="url(#g)"/><g fill="rgba(255,255,255,0.55)"><circle cx="80" cy="60" r="4"/><circle cx="220" cy="250" r="5"/><circle cx="330" cy="90" r="3"/><circle cx="520" cy="40" r="4"/><circle cx="640" cy="210" r="5"/><circle cx="740" cy="110" r="3"/><circle cx="150" cy="170" r="3"/><circle cx="460" cy="270" r="4"/></g><path d="M0 270 Q200 230 400 262 T800 250 V320 H0Z" fill="#fbf3e4"/><text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" font-size="96">⭐</text></svg>',
       ),
   },
 ];

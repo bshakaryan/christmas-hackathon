@@ -23,6 +23,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('groups');
   const [subView, setSubView] = useState<SubView>({ type: 'none' });
   const [pendingJoinCode, setPendingJoinCode] = useState<string | null>(null);
+  // кнопка в уведомлении бота открывает сразу нужную группу
+  const [pendingGroupId, setPendingGroupId] = useState<string | null>(null);
 
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
@@ -106,6 +108,10 @@ export default function App() {
       if (codeMatch) {
         setPendingJoinCode(codeMatch[1].toUpperCase());
       }
+      const groupMatch = startParam.match(/^g_([A-Za-z0-9-]{4,64})$/);
+      if (groupMatch) {
+        setPendingGroupId(groupMatch[1]);
+      }
     }
 
     async function bootstrap() {
@@ -168,6 +174,10 @@ export default function App() {
       setActiveTab('groups');
       setSubView({ type: 'join', code: pendingJoinCode });
       setPendingJoinCode(null);
+    } else if (pendingGroupId) {
+      setActiveTab('groups');
+      setSubView({ type: 'group', groupId: pendingGroupId });
+      setPendingGroupId(null);
     }
 
     const timer = setInterval(() => {

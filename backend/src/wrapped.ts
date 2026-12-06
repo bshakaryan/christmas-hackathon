@@ -215,6 +215,7 @@ export function registerWrappedRoutes(
       // всё для финальной сцены: кто, кому, что и в какой группе
       scene = {
         santaName: row?.name ?? '',
+        santaAvatar: row ? `/api/users/${row.id}/avatar` : null,
         character: row?.character ?? null,
         recipientName: me.name,
         giftTitle: a.gift_title ?? '',

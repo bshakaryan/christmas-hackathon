@@ -1,13 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ImageCropSheet } from '../components/ImageCropSheet';
 import { AppHeader, OutlinedInput } from '../components/UiKit';
 import { apiRequest, setStoredToken } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { appConfig, botLink, inviteLink } from '../lib/invite';
 import { getTelegramWebApp, triggerHaptic } from '../lib/telegram';
 import type { User } from '../types';
 
-// Демо-участники из backend/src/seed.ts. Кнопки видны только на localhost,
-// на сервере тестовый вход выключен (ALLOW_DEV_AUTH).
+// Демо-участники из backend/src/seed.ts. Кнопки видны, когда сервер разрешает
+// тестовый вход (локально всегда, на проде — только с ALLOW_DEV_AUTH=true).
 const DEMO_LOGINS = [
   { telegramId: '900001', name: 'Алина (организатор)' },
   { telegramId: '900002', name: 'Кирилл' },
@@ -20,6 +21,7 @@ interface SignInScreenProps {
 }
 
 export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
+  const { t, tf } = useI18n();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,6 +30,23 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
   const isLocalhost =
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const inBrowser = !hasTelegramInitData;
+
+  const [demoLogin, setDemoLogin] = useState(isLocalhost);
+  const [telegramUrl, setTelegramUrl] = useState('');
+
+  // В обычном браузере подписи Telegram нет — ведём человека в бота,
+  // а если он пришёл по приглашению, сразу с кодом группы
+  useEffect(() => {
+    if (!inBrowser) return;
+    const joinCode = new URLSearchParams(window.location.search).get('join');
+    void (joinCode ? inviteLink(joinCode) : botLink()).then((url) => {
+      if (url.startsWith('https://t.me/')) setTelegramUrl(url);
+    });
+    void appConfig().then((cfg) => {
+      if (cfg.demoLogin) setDemoLogin(true);
+    });
+  }, [inBrowser]);
 
   async function signInAsDemo(telegramId: string, name: string) {
     setLoading(true);
@@ -67,7 +86,7 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
       return;
     }
 
-    if (isLocalhost) {
+    if (demoLogin) {
       setLoading(true);
       try {
         const res = await apiRequest<{ token: string; user: User }>('/auth/telegram', {
@@ -89,7 +108,7 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
       return;
     }
 
-    setError('Откройте мини-приложение через Telegram-бота для входа и регистрации.');
+    setError(t('authOnlyTg'));
   }
 
   return (
@@ -136,7 +155,10 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
               color: 'var(--hint_color)',
             }}
           >
-            Oops, first time?
+            {t('authTagline')}
+          </p>
+          <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--xmas-red, #e2342b)', fontWeight: 600 }}>
+            {t('authNoSignup')}
           </p>
         </div>
 
@@ -144,18 +166,32 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
           <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 14 }}>{error}</p>
         )}
 
-        <button
-          type="button"
-          className="tg-button-ios"
-          disabled={loading}
-          onClick={handleTelegramSignIn}
-        >
-          {loading ? 'Signing In...' : 'Sign In'}
-        </button>
+        {inBrowser && !demoLogin ? (
+          <div className="open-in-tg">
+            <p className="open-in-tg-title">{t('authOpenInTg')}</p>
+            <p className="open-in-tg-text">{t('authOpenInTgHint')}</p>
+            {telegramUrl ? (
+              <a className="tg-button-ios open-in-tg-btn" href={telegramUrl} target="_blank" rel="noreferrer">
+                {t('authOpenInTgBtn')}
+              </a>
+            ) : (
+              <p className="open-in-tg-text">{t('authNoBot')}</p>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="tg-button-ios"
+            disabled={loading}
+            onClick={handleTelegramSignIn}
+          >
+            {loading ? t('authSigningIn') : t('authSignIn')}
+          </button>
+        )}
 
-        {isLocalhost && !hasTelegramInitData && (
+        {demoLogin && inBrowser && (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: 13, color: 'var(--hint_color)' }}>Демо-аккаунты (только локально)</span>
+            <span style={{ fontSize: 13, color: 'var(--hint_color)' }}>{t('authDemo')}</span>
             {DEMO_LOGINS.map((demo) => (
               <button
                 key={demo.telegramId}
@@ -165,7 +201,7 @@ export function SignInScreen({ onAuthenticated }: SignInScreenProps) {
                 disabled={loading}
                 onClick={() => void signInAsDemo(demo.telegramId, demo.name)}
               >
-                Войти как {demo.name}
+                {tf('authDemoAs', { name: demo.name })}
               </button>
             ))}
           </div>
@@ -206,7 +242,7 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('Введите ваше имя, чтобы друзья узнали вас');
+      setError(t('setupNameRequired'));
       return;
     }
     triggerHaptic('medium');
@@ -231,7 +267,7 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
 
   return (
     <div className="tg-app-shell">
-      <AppHeader title="Profile Setup" />
+      <AppHeader title={t('setupTitle')} />
 
       <form
         onSubmit={handleContinue}
@@ -269,7 +305,7 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
             background: '#fff',
             boxShadow: '0 0 64px rgba(255, 255, 255, 0.7), 0 8px 24px rgba(0, 0, 0, 0.08)',
           }}
-          title="Нажмите, чтобы загрузить своё фото"
+          title={t('setupHint')}
         >
           <img
             src={avatarUrl}
@@ -288,7 +324,7 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
               letterSpacing: '-0.45px',
             }}
           >
-            Upload Your Image
+            {t('setupHeading')}
           </h2>
           <p
             style={{
@@ -299,7 +335,7 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
               color: 'var(--hint_color)',
             }}
           >
-            Click on the Dino
+            {t('setupHint')}
           </p>
         </div>
 
@@ -335,8 +371,8 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
 
         <div style={{ width: '100%' }}>
           <OutlinedInput
-            label="Name"
-            placeholder="Kirill Streltsov"
+            label={t('setupNameLabel')}
+            placeholder={t('setupNamePlaceholder')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -346,7 +382,7 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
         {error && <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 14 }}>{error}</p>}
 
         <button type="submit" className="tg-button-ios" disabled={loading}>
-          {loading ? 'Saving...' : 'Sign In'}
+          {loading ? t('saving') : t('setupContinue')}
         </button>
       </form>
 

@@ -4,8 +4,8 @@ import { apiRequest } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { triggerHaptic } from '../../lib/telegram';
 
-export function SecretFactsCard({ groupId }: { groupId: string }) {
-  const { t } = useI18n();
+export function SecretFactsCard({ groupId, recipientName }: { groupId: string; recipientName: string }) {
+  const { t, tf } = useI18n();
   const [facts, setFacts] = useState(['', '', '']);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -45,8 +45,13 @@ export function SecretFactsCard({ groupId }: { groupId: string }) {
       }}
     >
       <div>
-        <strong style={{ fontSize: 16 }}>🤫 {t('factsTitle')}</strong>
-        <p className="section-hint">{t('factsHint')}</p>
+        <strong style={{ fontSize: 16 }}>🕵️ {tf('factsTitle', { name: recipientName })}</strong>
+        <p className="section-hint">{tf('factsHint', { name: recipientName })}</p>
+        <div className="facts-steps">
+          <span>1. {t('factsStep1')}</span>
+          <span>2. {tf('factsStep2', { name: recipientName })}</span>
+          <span>3. {t('factsStep3')}</span>
+        </div>
       </div>
 
       {facts.map((fact, idx) => (

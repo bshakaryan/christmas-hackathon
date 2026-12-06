@@ -1861,34 +1861,6 @@ textarea {
   color: var(--xmas-red);
 }
 
-/* выбор персонажа */
-.character-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.character-option {
-  border: 2px solid transparent;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #e6f1f7 0%, #fbf3e4 100%);
-  padding: 8px 4px 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--xmas-ink);
-  cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.12s ease;
-}
-
-.character-option.selected {
-  border-color: var(--xmas-red);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px -10px rgba(226, 52, 43, 0.6);
-}
 
 .gift-choice {
   display: flex;
@@ -1912,4 +1884,73 @@ textarea {
   background: radial-gradient(circle at 50% 0%, #27507d 0%, #0f1f38 70%);
   --wr-fg: #fbf3e4;
   --wr-accent: #fde68a;
+}
+
+/* экран входа в обычном браузере: ведём в Telegram-бота */
+.open-in-tg {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 18px 20px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid rgba(165, 29, 26, 0.12);
+  box-shadow: 0 6px 20px rgba(90, 20, 15, 0.08);
+}
+
+.open-in-tg-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--xmas-red-dark, #a51d1a);
+}
+
+.open-in-tg-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hint_color);
+}
+
+.open-in-tg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  margin-top: 4px;
+}
+
+/* как работает игра с фактами — три коротких шага */
+.facts-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(226, 52, 43, 0.06);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text_color, #2a1a16);
+}
+
+/* вишлист карточками, как остальной интерфейс */
+.wish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 13px 24px;
+}
+
+.wish-list .tg-wish-swipe-wrap {
+  border-radius: 18px;
+  border-bottom: none;
+  box-shadow: 0 4px 14px rgba(90, 20, 15, 0.07);
+}
+
+.wish-list .tg-wish-card {
+  border-radius: 18px;
+  border: 1px solid rgba(165, 29, 26, 0.08);
 }

@@ -3,12 +3,13 @@ import { apiRequest } from './api';
 interface AppConfig {
   botUsername: string | null;
   miniAppShortName: string | null;
+  demoLogin: boolean;
 }
 
 let cached: Promise<AppConfig> | null = null;
 
 function loadConfig() {
-  cached ??= apiRequest<AppConfig>('/config').catch(() => ({ botUsername: null, miniAppShortName: null }));
+  cached ??= apiRequest<AppConfig>('/config').catch(() => ({ botUsername: null, miniAppShortName: null, demoLogin: false }));
   return cached;
 }
 
@@ -19,6 +20,10 @@ export async function inviteLink(code: string) {
   if (botUsername && miniAppShortName) return `https://t.me/${botUsername}/${miniAppShortName}?startapp=join_${code}`;
   if (botUsername) return `https://t.me/${botUsername}?start=join_${code}`;
   return `${window.location.origin}/?join=${code}`;
+}
+
+export function appConfig() {
+  return loadConfig();
 }
 
 export async function botLink() {

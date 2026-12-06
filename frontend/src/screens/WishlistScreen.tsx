@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Link2, Minus, Plus, Trash2 } from 'lucide-react';
+import { Ban, ExternalLink, Link2, Plus, Trash2 } from 'lucide-react';
 import { AppHeader, ConfirmSheet, DraggableBottomSheet, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -448,10 +448,11 @@ export function WishlistScreen() {
             type="button"
             className="tg-pill-btn danger"
             aria-label={t('notToGiftLabel')}
-            style={{ minWidth: 44, height: 36, padding: '0 12px' }}
+            style={{ height: 36, padding: '0 12px', gap: 4, fontSize: 14, whiteSpace: 'nowrap' }}
             onClick={openNotSheet}
           >
-            <Minus size={18} strokeWidth={2.5} />
+            <Ban size={16} strokeWidth={2.4} />
+            <span>{t('notToGiftShort')}</span>
           </button>
         }
         right={
@@ -489,7 +490,7 @@ export function WishlistScreen() {
             </div>
           </div>
         ) : (
-          <div style={{ background: '#ffffff' }}>
+          <div className="wish-list">
             {items.map((item) => (
               <SwipeableWishCard
                 key={item.id}

@@ -35,7 +35,7 @@ export function isPrivateAddress(ip: string): boolean {
 
 // lookup, который не даёт подключиться к приватному IP даже если DNS «перепривяжут»
 // между проверкой и запросом — проверка идёт прямо в момент соединения.
-function safeLookup(
+export function safeLookup(
   hostname: string,
   options: dns.LookupOptions,
   callback: (err: Error | null, address: string | dns.LookupAddress[], family?: number) => void,
@@ -50,7 +50,7 @@ function safeLookup(
   });
 }
 
-function checkUrl(raw: string): URL {
+export function checkUrl(raw: string): URL {
   const url = new URL(raw);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('bad protocol');
   if (url.username || url.password) throw new Error('credentials in url');

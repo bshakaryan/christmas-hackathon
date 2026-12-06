@@ -57,7 +57,7 @@ export const DEMO_ACCOUNTS = [
     email: 'diana@santa.test',
     password: 'password123',
     name: 'Диана',
-    avatarUrl: '/assets/figma/fstik_santa.png',
+    avatarUrl: '/assets/figma/dino_avatar.png',
     avoidNote: 'Не ношу шерсть',
     wishlist: [
       {

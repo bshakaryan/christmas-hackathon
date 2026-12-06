@@ -3,11 +3,11 @@ import { Download, RotateCcw } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import { createJinglePlayer } from '../lib/jingle';
 import { triggerHaptic } from '../lib/telegram';
-import { drawCharacter, isCharacterKind, type CharacterKind } from './characters';
+import { drawAvatarSanta } from './santa';
 
 export interface SceneData {
   santaName: string;
-  character: string | null;
+  santaAvatar: string | null;
   recipientName: string;
   giftTitle: string;
   groupName: string;
@@ -164,7 +164,7 @@ function drawFrame(
   ctx: CanvasRenderingContext2D,
   t: number,
   scene: SceneData,
-  kind: CharacterKind,
+  avatar: HTMLImageElement | null,
   flakes: Flake[],
   labels: Labels,
 ) {
@@ -216,8 +216,9 @@ function drawFrame(
   const giftBounce = landed ? Math.abs(Math.sin((t - 5.4) * 5)) * 8 * Math.max(0, 1 - (t - 5.4) / 3) : 0;
   drawGift(ctx, giftX, giftY - giftBounce, 54);
 
-  drawCharacter(ctx, kind, charX, GROUND + 2, 1.15, { step, bounce });
-  if (charX > -40) drawLabel(ctx, scene.santaName, charX, GROUND - 215 - bounce);
+  const initial = scene.santaName.trim().charAt(0).toUpperCase() || '🎅';
+  drawAvatarSanta(ctx, avatar, initial, charX, GROUND + 2, 1.15, { step, bounce });
+  if (charX > -40) drawLabel(ctx, scene.santaName, charX, GROUND - 250 - bounce);
 
   // ярлык с названием подарка
   if (landed && scene.giftTitle) {
@@ -288,7 +289,7 @@ export function GiftScene({ scene, musicOn }: { scene: SceneData; musicOn: boole
   const mimeType = useMemo(pickMimeType, []);
   const canRecord = Boolean(mimeType && typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype);
 
-  const kind: CharacterKind = isCharacterKind(scene.character) ? scene.character : 'deer';
+  const avatarRef = useRef<HTMLImageElement | null>(null);
   const labels: Labels = {
     forText: tf('sceneFor', { name: scene.recipientName }),
     fromText: tf('sceneFrom', { name: scene.santaName }),
@@ -312,6 +313,16 @@ export function GiftScene({ scene, musicOn }: { scene: SceneData; musicOn: boole
     let frame = 0;
     let cancelled = false;
 
+    // аватар грузится параллельно — пока его нет, рисуется заглушка с буквой
+    avatarRef.current = null;
+    if (scene.santaAvatar) {
+      const img = new Image();
+      img.onload = () => {
+        if (!cancelled) avatarRef.current = img;
+      };
+      img.src = scene.santaAvatar;
+    }
+
     // шрифты в canvas подхватываются только после загрузки
     void Promise.all([
       document.fonts.load('600 20px Unbounded'),
@@ -324,7 +335,7 @@ export function GiftScene({ scene, musicOn }: { scene: SceneData; musicOn: boole
         startRef.current = performance.now();
         const loop = () => {
           const elapsed = (performance.now() - startRef.current) / 1000;
-          drawFrame(ctx, Math.min(elapsed, DURATION + 30), scene, kind, flakes, labels);
+          drawFrame(ctx, Math.min(elapsed, DURATION + 30), scene, avatarRef.current, flakes, labels);
           frame = requestAnimationFrame(loop);
         };
         loop();
@@ -334,7 +345,7 @@ export function GiftScene({ scene, musicOn }: { scene: SceneData; musicOn: boole
       cancelled = true;
       cancelAnimationFrame(frame);
     };
-  }, [scene, kind]);
+  }, [scene]);
 
   function replay() {
     triggerHaptic('light');

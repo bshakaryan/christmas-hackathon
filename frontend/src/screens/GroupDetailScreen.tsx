@@ -713,6 +713,10 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
           </div>
         )}
 
+        {assignment && group.status !== 'revealed' && (
+          <SecretFactsCard groupId={groupId} recipientName={assignment.recipient.name} />
+        )}
+
         {santaStatus && (
           <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -915,7 +919,6 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
 
         <GroupWishlistCard groupId={groupId} />
 
-        {group.status !== 'revealed' && <SecretFactsCard groupId={groupId} />}
 
         <PoolsCard groupId={groupId} members={members} currentUserId={currentUserId} currency={group.currency} />
 

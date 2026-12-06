@@ -9,7 +9,6 @@ import {
 import { apiRequest } from '../lib/api';
 import { LANGUAGE_OPTIONS, useI18n, type Language } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
-import { CharacterPicker } from '../components/CharacterPicker';
 import type { User } from '../types';
 
 interface ProfileScreenProps {
@@ -269,10 +268,6 @@ export function ProfileScreen({
             {saving ? t('saving') : t('save')}
           </button>
         </form>
-
-        <div style={{ padding: '0 16px' }}>
-          <CharacterPicker user={user} onUserUpdated={onUserUpdated} />
-        </div>
 
         {/* Secondary settings & notifications */}
         <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>

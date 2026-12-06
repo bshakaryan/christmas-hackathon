@@ -168,7 +168,7 @@ export interface WrappedState {
   letter: string | null;
   scene: {
     santaName: string;
-    character: string | null;
+    santaAvatar: string | null;
     recipientName: string;
     giftTitle: string;
     groupName: string;

@@ -303,6 +303,7 @@ export function ChatsScreen({
                 fontSize: 15,
               }}
             >
+              <div style={{ fontSize: 44, marginBottom: 8 }}>💌</div>
               {t('noChats')}
             </div>
           </div>
