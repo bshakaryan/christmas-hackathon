@@ -29,6 +29,7 @@ function SwipeableWishCard({
   const [offsetX, setOffsetX] = useState(isOpen ? -REVEAL_WIDTH : 0);
   const [dragging, setDragging] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [rowHeight, setRowHeight] = useState<number | null>(null);
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const startXRef = useRef(0);
@@ -45,12 +46,23 @@ function SwipeableWishCard({
   async function commitDelete() {
     if (deleting) return;
     triggerHaptic('medium');
+    const measuredHeight = cardRef.current?.offsetHeight ?? null;
+    if (measuredHeight !== null) {
+      setRowHeight(measuredHeight);
+    }
     setDeleting(true);
     const width = cardRef.current?.offsetWidth || 360;
     setOffsetX(-width);
+    if (measuredHeight !== null) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setRowHeight(0);
+        });
+      });
+    }
     setTimeout(() => {
       void onDelete(item.id);
-    }, 200);
+    }, 220);
   }
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -114,7 +126,11 @@ function SwipeableWishCard({
   }
 
   return (
-    <div ref={cardRef} className={`tg-wish-swipe-wrap ${deleting ? 'deleting' : ''}`}>
+    <div
+      ref={cardRef}
+      className={`tg-wish-swipe-wrap ${deleting ? 'deleting' : ''}`}
+      style={rowHeight !== null ? { height: rowHeight } : undefined}
+    >
       <button
         type="button"
         className="tg-wish-delete-bg"
@@ -396,11 +412,13 @@ export function WishlistScreen() {
 
   async function handleDelete(itemId: string) {
     triggerHaptic('light');
+    const prevItems = items;
+    setItems((prev) => prev.filter((it) => it.id !== itemId));
+    if (openSwipeId === itemId) setOpenSwipeId(null);
     try {
       await apiRequest(`/wishlist/${itemId}`, { method: 'DELETE' });
-      setItems((prev) => prev.filter((it) => it.id !== itemId));
-      if (openSwipeId === itemId) setOpenSwipeId(null);
     } catch (err) {
+      setItems(prevItems);
       setError((err as Error).message);
     }
   }

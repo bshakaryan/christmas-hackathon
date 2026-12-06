@@ -747,7 +747,8 @@ input[type='date'].tg-input-field::-webkit-date-and-time-value {
 
 .tg-wish-swipe-wrap.deleting {
   opacity: 0;
-  transform: scale(0.96);
+  border-bottom-width: 0;
+  transition: opacity 0.18s ease, height 0.22s ease;
 }
 
 .tg-wish-delete-bg {
@@ -1949,7 +1950,7 @@ textarea {
   flex-direction: column;
   gap: 0;
   padding: 0;
-  background: #ffffff;
+  background: transparent;
 }
 
 .wish-list .tg-wish-swipe-wrap {
