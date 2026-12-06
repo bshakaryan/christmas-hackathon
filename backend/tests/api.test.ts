@@ -77,20 +77,6 @@ test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, stat
   assert.equal(badJoin.status, 404);
   assert.ok(typeof badJoin.json.error === 'string' && badJoin.json.error.length > 0);
 
-  // Share-invite requires membership and returns preparedMessageId field
-  const forbiddenShare = await invokeApp(app, `/api/groups/${group.id}/share-invite`, {
-    method: 'POST',
-    token: bob.token,
-  });
-  assert.equal(forbiddenShare.status, 403);
-
-  const orgShare = await invokeApp(app, `/api/groups/${group.id}/share-invite`, {
-    method: 'POST',
-    token: org.token,
-  });
-  assert.equal(orgShare.status, 200);
-  assert.equal('preparedMessageId' in orgShare.json, true);
-
   // 3. Others join via invite code
   for (const u of [bob, carol, dave]) {
     const joined = await invokeApp(app, '/api/groups/join', {

@@ -581,61 +581,6 @@ export function createApp(
     res.status(201).json({ ok: true, groupId: group.id, alreadyJoined: false });
   });
 
-  app.post('/api/groups/:id/share-invite', requireAuth, async (req: AuthedRequest, res) => {
-    const groupId = String(req.params.id);
-    const membership = db
-      .prepare('SELECT role FROM group_members WHERE group_id = ? AND user_id = ?')
-      .get(groupId, req.userId!) as { role: string } | undefined;
-
-    if (!membership) {
-      res.status(403).json({ error: 'Вы не состоите в этой группе' });
-      return;
-    }
-
-    const group = db
-      .prepare(
-        `SELECT id, name, budget, currency, draw_date as drawDate, gift_date as giftDate, invite_code as inviteCode
-         FROM groups WHERE id = ?`,
-      )
-      .get(groupId) as
-      | {
-          id: string;
-          name: string;
-          budget: number;
-          currency: string;
-          drawDate: string;
-          giftDate: string;
-          inviteCode: string;
-        }
-      | undefined;
-
-    if (!group) {
-      res.status(404).json({ error: 'Группа не найдена' });
-      return;
-    }
-
-    const user = db
-      .prepare('SELECT telegram_id as telegramId FROM users WHERE id = ?')
-      .get(req.userId!) as { telegramId: string | null } | undefined;
-
-    let preparedMessageId: string | null = null;
-    if (notifier.prepareInviteMessage && user?.telegramId) {
-      preparedMessageId = await notifier.prepareInviteMessage({
-        telegramId: user.telegramId,
-        groupId: group.id,
-        groupName: group.name,
-        inviteCode: group.inviteCode,
-        budget: group.budget,
-        currency: group.currency,
-        drawDate: group.drawDate,
-        giftDate: group.giftDate,
-        miniAppShortName: config.miniAppShortName,
-      });
-    }
-
-    res.json({ preparedMessageId });
-  });
-
   app.get('/api/groups/:id', requireAuth, (req: AuthedRequest, res) => {
     const groupId = String(req.params.id);
     const membership = db

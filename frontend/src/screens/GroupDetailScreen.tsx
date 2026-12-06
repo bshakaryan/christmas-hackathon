@@ -225,28 +225,8 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
     else window.open(shareLink, '_blank');
   }
 
-  async function handleShareInvite() {
+  function handleShareInvite() {
     triggerHaptic('light');
-    const tg = getTelegramWebApp();
-    const canSharePrepared =
-      typeof tg?.shareMessage === 'function' &&
-      (!tg.isVersionAtLeast || tg.isVersionAtLeast('8.0'));
-
-    if (canSharePrepared) {
-      try {
-        const res = await apiRequest<{ preparedMessageId: string | null }>(
-          `/groups/${groupId}/share-invite`,
-          { method: 'POST' },
-        );
-        if (res.preparedMessageId) {
-          tg!.shareMessage!(res.preparedMessageId);
-          return;
-        }
-      } catch {
-        // Fall back to classic share URL below
-      }
-    }
-
     const syncUrl = inviteLinkSync(group.inviteCode);
     if (syncUrl) {
       openShareDialog(syncUrl);

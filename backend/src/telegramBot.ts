@@ -13,17 +13,6 @@ export interface NotificationService {
   stop(): Promise<void>;
   // имя бота узнаём у Telegram, чтобы не зашивать его в код
   botUsername?(): string | null;
-  prepareInviteMessage?(params: {
-    telegramId: string;
-    groupId: string;
-    groupName: string;
-    inviteCode: string;
-    budget: number;
-    currency: string;
-    drawDate: string;
-    giftDate: string;
-    miniAppShortName?: string;
-  }): Promise<string | null>;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -279,67 +268,6 @@ export function createNotificationService(
       if (knownUsername) return knownUsername;
       if (!bot || !bot.isInited()) return null;
       return bot.botInfo.username ?? null;
-    },
-
-    async prepareInviteMessage({
-      telegramId,
-      groupId,
-      groupName,
-      inviteCode,
-      budget,
-      currency,
-      drawDate,
-      giftDate,
-      miniAppShortName,
-    }) {
-      if (!bot) return null;
-      const numericId = Number(telegramId);
-      if (!Number.isFinite(numericId) || numericId <= 0) return null;
-
-      try {
-        let username = knownUsername || (bot.isInited() ? bot.botInfo.username : null);
-        if (!username) {
-          const me = await bot.api.getMe();
-          username = me.username ?? null;
-          if (username) knownUsername = username;
-        }
-        if (!username) return null;
-
-        const directAppUrl = miniAppShortName
-          ? `https://t.me/${username}/${miniAppShortName}?startapp=join_${inviteCode}`
-          : `https://t.me/${username}?startapp=join_${inviteCode}`;
-
-        const prepared = await bot.api.savePreparedInlineMessage(
-          numericId,
-          {
-            type: 'article',
-            id: `invite-${groupId}-${crypto.randomUUID().slice(0, 8)}`,
-            title: `🎁 Приглашение в «${groupName}»`,
-            description: `Код входа: ${inviteCode} • Бюджет: ${budget} ${currency}`,
-            input_message_content: {
-              message_text:
-                `🎄 <b>Приглашаю в «Тайный Санта»!</b>\n\n` +
-                `🎁 Группа: <b>${escapeHtml(groupName)}</b>\n` +
-                `💰 Бюджет: ${budget} ${escapeHtml(currency)}\n` +
-                `🎲 Жеребьёвка: ${formatDate(drawDate)}\n` +
-                `🎄 Вручение: ${formatDate(giftDate)}\n` +
-                `🔑 Код входа: <code>${escapeHtml(inviteCode)}</code>`,
-              parse_mode: 'HTML',
-            },
-            reply_markup: new InlineKeyboard().url('✨ Вступить в группу', directAppUrl),
-          },
-          {
-            allow_user_chats: true,
-            allow_bot_chats: true,
-            allow_group_chats: true,
-            allow_channel_chats: true,
-          },
-        );
-        return prepared.id;
-      } catch (err) {
-        console.warn('[TelegramBot] savePreparedInlineMessage failed:', (err as Error).message);
-        return null;
-      }
     },
   };
 }
