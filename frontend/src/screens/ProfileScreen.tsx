@@ -367,6 +367,15 @@ export function ProfileScreen({
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <button
             type="button"
+            className="tg-button-ios tg-btn-delete-soft"
+            disabled={saving}
+            onClick={handleDeleteAccount}
+          >
+            {saving ? t('deleting') : t('delete')}
+          </button>
+
+          <button
+            type="button"
             className="tg-button-ios"
             disabled={saving}
             onClick={() => {
@@ -375,15 +384,6 @@ export function ProfileScreen({
             }}
           >
             {t('cancel')}
-          </button>
-
-          <button
-            type="button"
-            className="tg-button-ios tg-btn-delete-soft"
-            disabled={saving}
-            onClick={handleDeleteAccount}
-          >
-            {saving ? t('deleting') : t('delete')}
           </button>
         </div>
       </DraggableBottomSheet>

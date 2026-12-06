@@ -393,7 +393,7 @@ export function ConfirmSheet({ open, title, text, confirmLabel, busy, onConfirm,
         <button type="button" className="tg-button-ios danger" disabled={busy} onClick={onConfirm}>
           {confirmLabel}
         </button>
-        <button type="button" className="tg-button-ios secondary" disabled={busy} onClick={onClose}>
+        <button type="button" className="tg-button-ios" disabled={busy} onClick={onClose}>
           {t('cancel')}
         </button>
       </div>

@@ -69,6 +69,10 @@ const ERROR_DICT: Record<string, { en: string; kk: string }> = {
     en: 'Only the organizer can delete the group',
     kk: 'Топты тек ұйымдастырушы жоя алады',
   },
+  'После жеребьёвки выйти из группы нельзя': {
+    en: 'You cannot leave the group after the draw',
+    kk: 'Жеребеден кейін топтан шығуға болмайды',
+  },
 
   // Exclusions & draw
   'Только организатор может настраивать исключения': { en: 'Only the organizer can manage exclusions', kk: 'Ерекшеліктерді тек ұйымдастырушы баптай алады' },

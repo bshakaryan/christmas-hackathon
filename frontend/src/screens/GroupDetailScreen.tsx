@@ -983,35 +983,39 @@ export function GroupDetailScreen({
           onRemoved={() => void loadAll()}
         />
 
-        <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <button
-            type="button"
-            className="tg-button-ios secondary"
-            style={{ color: 'var(--festive-red)' }}
-            disabled={actionBusy}
-            onClick={() => {
-              triggerHaptic('light');
-              setLeaveOpen(true);
-            }}
-          >
-            <LogOut size={17} />
-            <span>{t('leaveGroup')}</span>
-          </button>
-          {isOrganizer && (
-            <button
-              type="button"
-              className="tg-button-ios danger"
-              disabled={actionBusy}
-              onClick={() => {
-                triggerHaptic('light');
-                setDeleteOpen(true);
-              }}
-            >
-              <Trash2 size={17} />
-              <span>{t('deleteGroup')}</span>
-            </button>
-          )}
-        </div>
+        {(group.status === 'open' || isOrganizer) && (
+          <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {group.status === 'open' && (
+              <button
+                type="button"
+                className="tg-button-ios secondary"
+                style={{ color: 'var(--festive-red)' }}
+                disabled={actionBusy}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setLeaveOpen(true);
+                }}
+              >
+                <LogOut size={17} />
+                <span>{t('leaveGroup')}</span>
+              </button>
+            )}
+            {isOrganizer && (
+              <button
+                type="button"
+                className="tg-button-ios danger"
+                disabled={actionBusy}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setDeleteOpen(true);
+                }}
+              >
+                <Trash2 size={17} />
+                <span>{t('deleteGroup')}</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {assignment && (

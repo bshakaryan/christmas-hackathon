@@ -1263,6 +1263,10 @@ export function createApp(
       res.status(404).json({ error: 'Группа не найдена' });
       return;
     }
+    if (group.status !== 'open') {
+      res.status(409).json({ error: 'После жеребьёвки выйти из группы нельзя' });
+      return;
+    }
     if (!getMemberRole(db, groupId, userId)) {
       res.status(404).json({ error: 'Вы не состоите в этой группе' });
       return;
