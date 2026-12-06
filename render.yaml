@@ -25,11 +25,13 @@ services:
         sync: false
       - key: WEBAPP_URL
         sync: false
+      - key: MINIAPP_SHORT_NAME
+        sync: false
       - key: ALLOW_DEV_AUTH
         value: "false"
       - key: AI_API_KEY
         sync: false
-      - key: AI_BASE_URL
-        sync: false
       - key: AI_MODEL
-        value: gpt-4o-mini
+        value: openai/gpt-oss-120b
+      - key: AI_BASE_URL
+        value: https://api.groq.com/openai/v1

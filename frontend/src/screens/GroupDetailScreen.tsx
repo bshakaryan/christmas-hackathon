@@ -29,6 +29,7 @@ import {
   resizeImageToDataUrl,
 } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
+import { inviteLink } from '../lib/invite';
 import { useI18n } from '../lib/i18n';
 import { getTelegramWebApp, triggerHaptic } from '../lib/telegram';
 import type { GroupDetailResponse, MyAssignment, MySantaStatus, RevealPair, WrappedState } from '../types';
@@ -215,9 +216,9 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
     setTimeout(() => setCopied(false), 1800);
   }
 
-  function handleShareInvite() {
+  async function handleShareInvite() {
     triggerHaptic('light');
-    const inviteUrl = `https://t.me/terricon_secret_santa_bot/tssb?startapp=join_${group.inviteCode}`;
+    const inviteUrl = await inviteLink(group.inviteCode);
     const text = tf('inviteShareText', { name: group.name, code: group.inviteCode });
     const shareLink = `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${encodeURIComponent(text)}`;
     const tg = getTelegramWebApp();
@@ -330,7 +331,7 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
             className="tg-pill-btn ghost"
             aria-label={t('share')}
             style={{ minWidth: 44, padding: '0 12px' }}
-            onClick={handleShareInvite}
+            onClick={() => void handleShareInvite()}
           >
             <Share2 size={17} />
           </button>

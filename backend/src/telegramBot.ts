@@ -11,6 +11,8 @@ export interface NotificationService {
     body: string;
   }): Promise<void>;
   stop(): Promise<void>;
+  // имя бота узнаём у Telegram, чтобы не зашивать его в код
+  botUsername?(): string | null;
 }
 
 export function createNotificationService(
@@ -103,6 +105,11 @@ export function createNotificationService(
       if (bot) {
         await bot.stop();
       }
+    },
+
+    botUsername() {
+      if (!bot || !bot.isInited()) return null;
+      return bot.botInfo.username ?? null;
     },
   };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, Share2, X } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
+import { botLink } from '../../lib/invite';
 import { useI18n, type TranslationKeys } from '../../lib/i18n';
 import { getTelegramWebApp, triggerHaptic } from '../../lib/telegram';
 import type { GroupWrappedStats } from '../../types';
@@ -34,7 +35,7 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
 
   const slides = stats ? (stats.awards.length ? 3 : 2) : 1;
 
-  function share() {
+  async function share() {
     if (!stats) return;
     triggerHaptic('light');
     const text = tf('gwShareText', {
@@ -43,7 +44,7 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
       messages: stats.messages,
       solved: stats.solved,
     });
-    const link = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/terricon_secret_santa_bot')}&text=${encodeURIComponent(text)}`;
+    const link = `https://t.me/share/url?url=${encodeURIComponent(await botLink())}&text=${encodeURIComponent(text)}`;
     const tg = getTelegramWebApp();
     if (tg?.openTelegramLink) tg.openTelegramLink(link);
     else window.open(link, '_blank');
@@ -115,7 +116,7 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
           <button type="button" className="wrapped-btn" onClick={next}>
             {slides > 2 ? t('wrNext') : t('wrDone')}
           </button>
-          <button type="button" className="wrapped-btn ghost" onClick={share}>
+          <button type="button" className="wrapped-btn ghost" onClick={() => void share()}>
             <Share2 size={15} style={{ verticalAlign: 'middle' }} /> {t('gwShare')}
           </button>
         </div>
@@ -136,7 +137,7 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
           <button type="button" className="wrapped-btn" onClick={next}>
             {t('wrDone')}
           </button>
-          <button type="button" className="wrapped-btn ghost" onClick={share}>
+          <button type="button" className="wrapped-btn ghost" onClick={() => void share()}>
             <Share2 size={15} style={{ verticalAlign: 'middle' }} /> {t('gwShare')}
           </button>
         </div>

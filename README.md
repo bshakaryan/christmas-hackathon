@@ -106,6 +106,7 @@
 | `JWT_SECRET` | подпись токенов, обязательна в production |
 | `DB_PATH` | путь к локальному файлу базы (или к реплике Turso) |
 | `BOT_TOKEN`, `WEBAPP_URL` | Telegram-бот, уведомления и Mini App |
+| `MINIAPP_SHORT_NAME` | короткое имя Mini App из @BotFather (`/newapp`); без него приглашения идут через `/start` бота. Имя бота сервер узнаёт сам |
 | `ALLOW_DEV_AUTH` | вход без подписи Telegram (только для локальной разработки) |
 | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Elf AI; без ключа кнопка честно говорит, что ИИ не подключён |
 | `ALLOW_EARLY_REVEAL` | только для демо: разрешить раскрытие пар раньше дня вручения |

@@ -26,6 +26,8 @@ export interface AppConfig {
   // только для демо: разрешает раскрытие пар раньше дня вручения
   allowEarlyReveal?: boolean;
   ai?: AiConfig;
+  // короткое имя Mini App из @BotFather (/newapp), для ссылок вида t.me/bot/app
+  miniAppShortName?: string;
 }
 
 const WISH_COLUMNS = `id, title, comment, link, size_note as sizeNote, image_url as imageUrl, price,
@@ -85,6 +87,14 @@ export function createApp(
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'secret-santa-api' });
+  });
+
+  // фронту нужно знать, на какого бота вести ссылки-приглашения
+  app.get('/api/config', (_req, res) => {
+    res.json({
+      botUsername: notifier.botUsername?.() ?? null,
+      miniAppShortName: config.miniAppShortName ?? null,
+    });
   });
 
   // --- AUTH ---

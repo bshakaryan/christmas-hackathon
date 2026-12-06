@@ -66,6 +66,7 @@ const app = createApp(db, notifier, {
   allowDevAuth: ALLOW_DEV_AUTH,
   allowEarlyReveal: process.env.ALLOW_EARLY_REVEAL === 'true',
   ai: aiConfigFromEnv(process.env),
+  miniAppShortName: process.env.MINIAPP_SHORT_NAME || undefined,
 });
 
 // Serve built frontend in production regardless of working directory
