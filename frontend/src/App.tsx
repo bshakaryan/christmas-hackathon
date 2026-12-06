@@ -298,20 +298,22 @@ export default function App() {
           />
         )}
 
-        <TabBar
-          activeTab={activeTab}
-          unreadChats={unreadChats}
-          onSelect={(tab) => {
-            setActiveTab(tab);
-            if (tab === 'groups') {
-              setSubView({ type: 'none' });
-              void refreshGroups();
-            }
-            if (tab !== 'chats') {
-              setSelectedChat(null);
-            }
-          }}
-        />
+        {!(activeTab === 'chats' && selectedChat) && (
+          <TabBar
+            activeTab={activeTab}
+            unreadChats={unreadChats}
+            onSelect={(tab) => {
+              setActiveTab(tab);
+              if (tab === 'groups') {
+                setSubView({ type: 'none' });
+                void refreshGroups();
+              }
+              if (tab !== 'chats') {
+                setSelectedChat(null);
+              }
+            }}
+          />
+        )}
       </div>
     </div>
   );

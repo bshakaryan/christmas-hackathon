@@ -45,7 +45,7 @@ export function SecretFactsCard({ groupId, recipientName }: { groupId: string; r
       }}
     >
       <div>
-        <strong style={{ fontSize: 16 }}>🕵️ {tf('factsTitle', { name: recipientName })}</strong>
+        <strong style={{ fontSize: 16 }}>{tf('factsTitle', { name: recipientName })}</strong>
         <p className="section-hint">{tf('factsHint', { name: recipientName })}</p>
         <div className="facts-steps">
           <span>1. {t('factsStep1')}</span>

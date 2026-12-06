@@ -250,7 +250,8 @@ export function ChatsScreen({
           onSubmit={handleSend}
           style={{
             flexShrink: 0,
-            padding: '10px 12px',
+            padding:
+              '10px 12px calc(max(10px, var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))) + var(--tg-content-safe-area-inset-bottom, 0px))',
             background: 'rgba(255,255,255,0.95)',
             borderTop: '0.5px solid var(--custom-divider)',
             display: 'flex',
