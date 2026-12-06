@@ -27,7 +27,7 @@ export function ChatsScreen({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
 
   async function loadThreads() {
     try {
@@ -72,7 +72,10 @@ export function ChatsScreen({
   }, [selectedThread]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messagesContainerRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
   }, [messages.length]);
 
   async function handleSend(e: React.FormEvent) {
@@ -172,8 +175,10 @@ export function ChatsScreen({
         />
 
         <div
+          ref={messagesContainerRef}
           style={{
             flex: 1,
+            minHeight: 0,
             overflowY: 'auto',
             padding: '14px 13px',
             display: 'flex',
@@ -239,12 +244,12 @@ export function ChatsScreen({
               </div>
             ))
           )}
-          <div ref={bottomRef} />
         </div>
 
         <form
           onSubmit={handleSend}
           style={{
+            flexShrink: 0,
             padding: '10px 12px',
             background: 'rgba(255,255,255,0.95)',
             borderTop: '0.5px solid var(--custom-divider)',

@@ -159,7 +159,7 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
 
   // кнопки внизу экрана, а сообщение сверху — прокручиваем к нему, иначе его не видно
   useEffect(() => {
-    if (error || notice) bannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (error || notice) bannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [error, notice]);
 
   const backButton = (
