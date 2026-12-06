@@ -89,7 +89,7 @@ body,
   padding: calc(max(10px, var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px))) + var(--tg-content-safe-area-inset-top, 0px)) 13px 10px;
   min-height: 58px;
   display: grid;
-  grid-template-columns: 92px 1fr 92px;
+  grid-template-columns: 100px minmax(0, 1fr) 100px;
   align-items: center;
   gap: 6px;
 }
@@ -98,6 +98,7 @@ body,
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  min-height: 38px;
 }
 
 .tg-header-center {
@@ -105,6 +106,8 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: 38px;
   gap: 1px;
 }
 
@@ -129,6 +132,7 @@ body,
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  min-height: 38px;
   gap: 8px;
 }
 
@@ -1753,7 +1757,7 @@ textarea {
 
 .tg-header {
   background: rgba(251, 243, 228, 0.94);
-  border-bottom: 2px solid var(--xmas-red);
+  border-bottom: 1px solid rgba(165, 29, 26, 0.14);
 }
 
 .tg-header-title {
@@ -1826,7 +1830,7 @@ textarea {
 
 .tg-tabbar {
   background: rgba(251, 243, 228, 0.96);
-  border-top: 2px solid var(--xmas-red);
+  border-top: 1px solid rgba(165, 29, 26, 0.14);
 }
 
 .tg-tab-item.active .tg-tab-icon-pill {
