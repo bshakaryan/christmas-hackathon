@@ -5,11 +5,13 @@
 **Тайный Санта, после которого хочется устроить его ещё раз.**<br>
 Жеребьёвка, вишлисты и анонимный чат прямо в Telegram, а в финале — Santa Wrapped: угадай своего Санту, прочитай его письмо и посмотри, как его персонаж кладёт твой подарок под ёлку.
 
-[![Live](https://img.shields.io/badge/LIVE-santa--test.onrender.com-e2332b?style=for-the-badge&labelColor=555)](https://santa-test.onrender.com)
+👉 **Запуск в Telegram:** [@terricon_secret_santa_bot](https://t.me/terricon_secret_santa_bot) · [Открыть Mini App напрямую](https://t.me/terricon_secret_santa_bot/tssb)
+
+[![Telegram Bot](https://img.shields.io/badge/TELEGRAM-@terricon__secret__santa__bot-2aabee?style=for-the-badge&logo=telegram&logoColor=white&labelColor=555)](https://t.me/terricon_secret_santa_bot)
 [![Demo](https://img.shields.io/badge/TRY_IT-90_SECONDS-1d3a5c?style=for-the-badge&labelColor=555)](#попробовать-за-90-секунд)
 [![Jury](https://img.shields.io/badge/JURY-GUIDE-6b2d5c?style=for-the-badge&labelColor=555)](#для-жюри)
 
-![tests](https://img.shields.io/badge/tests-24_passing-2e8b57)
+![tests](https://img.shields.io/badge/tests-28_passing-2e8b57)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-1d3a5c)
 ![React](https://img.shields.io/badge/React-19-1d3a5c)
 ![Telegram](https://img.shields.io/badge/Telegram-Mini_App-2aabee)
@@ -31,7 +33,7 @@
 
 ## Для жюри
 
-Основной вход — через Telegram-бота. Для быстрой проверки в браузере есть демо-вход: локально он включён сам, на Render — переменными `ALLOW_DEV_AUTH=true` и `SEED_DEMO=true`. На экране входа появятся кнопки **Алина (организатор) / Кирилл / Диана / Тимур**, группа **Astana IT University** уже создана.
+Основной вход — через Telegram-бота: [t.me/terricon_secret_santa_bot](https://t.me/terricon_secret_santa_bot) (или сразу в Mini App: [t.me/terricon_secret_santa_bot/tssb](https://t.me/terricon_secret_santa_bot/tssb)). Для быстрой проверки в браузере есть демо-вход: локально он включён сам, на сервере — переменными `ALLOW_DEV_AUTH=true` и `SEED_DEMO=true`. На экране входа появятся кнопки **Алина (организатор) / Кирилл / Диана / Тимур**, группа **Astana IT University** уже создана.
 
 ## Скриншоты
 
@@ -102,10 +104,10 @@ npm test --prefix backend
 
 | Набор | Тестов | Что проверяет |
 |---|---|---|
-| `draw.test.ts` | 8 | алгоритм жеребьёвки, исключения, отсутствие циклов на себя |
+| `draw.test.ts` | 10 | алгоритм жеребьёвки, исключения, запрет взаимных 2-циклов и циклов на себя |
 | `api.test.ts` | 3 | авторизация, создание групп, базовый сценарий |
-| `features.test.ts` | 13 | вишлисты по группам, удаление участников, запрет раннего раскрытия, Wrapped и награды, складчина, CSV, превью ссылок, миграции, отмена жеребьёвки, даты, сцена и персонаж |
-| **Всего** | **24** | **24 pass** |
+| `features.test.ts` | 15 | вишлисты по группам, удаление участников, выход и удаление группы, запрет раннего раскрытия, Wrapped и награды, складчина, CSV, превью ссылок, миграции, отмена жеребьёвки, даты, сцена и персонаж |
+| **Всего** | **28** | **28 pass** |
 
 ## Запуск локально
 
