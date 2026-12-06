@@ -19,8 +19,15 @@ function assertValidBijection(
     assert.ok(receivers.has(p), `Missing receiver ${p}`);
   }
 
+  const byGiver = new Map(assignments.map((a) => [a.giverId, a.receiverId]));
+
   for (const { giverId, receiverId } of assignments) {
     assert.notEqual(giverId, receiverId, 'No one can gift themselves');
+    assert.notEqual(
+      byGiver.get(receiverId),
+      giverId,
+      `Mutual 2-cycle forbidden: ${giverId} <-> ${receiverId}`,
+    );
     for (const ex of exclusions) {
       if (ex.userAId === giverId && ex.userBId === receiverId) {
         assert.fail(`Exclusion violated: ${giverId} -> ${receiverId}`);
@@ -133,6 +140,34 @@ test('supports unidirectional exclusion', () => {
     assert.equal(map.get('A'), 'C');
     assert.equal(map.get('C'), 'B');
     assert.equal(map.get('B'), 'A');
+  }
+});
+
+test('never produces mutual 2-cycles on repeated 4- and 5-participant draws', () => {
+  for (const count of [4, 5]) {
+    const participants = Array.from({ length: count }, (_, i) => `p${i + 1}`);
+    for (let run = 0; run < 50; run++) {
+      const res = runSecretSantaDraw(participants);
+      assert.equal(res.ok, true);
+      if (res.ok) {
+        assertValidBijection(participants, res.assignments);
+      }
+    }
+  }
+});
+
+test('detects impossible draw when exclusions force mutual 2-cycles', () => {
+  const participants = ['A', 'B', 'C', 'D'];
+  const exclusions = [
+    { userAId: 'A', userBId: 'C' },
+    { userAId: 'A', userBId: 'D' },
+    { userAId: 'B', userBId: 'C' },
+    { userAId: 'B', userBId: 'D' },
+  ];
+  const res = runSecretSantaDraw(participants, exclusions);
+  assert.equal(res.ok, false);
+  if (!res.ok) {
+    assert.equal(res.code, 'IMPOSSIBLE_DRAW');
   }
 });
 

@@ -452,11 +452,10 @@ export function WishlistScreen() {
             type="button"
             className="tg-pill-btn danger"
             aria-label={t('notToGiftLabel')}
-            style={{ height: 36, padding: '0 12px', gap: 4, fontSize: 14, whiteSpace: 'nowrap' }}
+            style={{ minWidth: 44, height: 36, padding: '0 12px' }}
             onClick={openNotSheet}
           >
-            <Ban size={16} strokeWidth={2.4} />
-            <span>{t('notToGiftShort')}</span>
+            <Ban size={18} strokeWidth={2.4} />
           </button>
         }
         right={

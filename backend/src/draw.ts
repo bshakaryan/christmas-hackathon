@@ -30,7 +30,8 @@ function shuffle<T>(items: T[], rng: () => number): T[] {
 /**
  * Computes a valid Secret Santa derangement respecting all exclusion rules.
  * Guarantees each participant gives to exactly one other participant and
- * receives from exactly one other participant, with no self-gifts.
+ * receives from exactly one other participant, with no self-gifts and no mutual
+ * 2-cycles (A -> B and B -> A).
  */
 export function runSecretSantaDraw(
   participantIds: string[],
@@ -107,7 +108,7 @@ export function runSecretSantaDraw(
       const options = allowedByGiver.get(giver)!;
       let count = 0;
       for (const candidate of options) {
-        if (!takenReceivers.has(candidate)) {
+        if (!takenReceivers.has(candidate) && assigned.get(candidate) !== giver) {
           count++;
           break;
         }
@@ -122,7 +123,7 @@ export function runSecretSantaDraw(
       if (takenReceivers.has(receiver)) continue;
       let possible = false;
       for (const giver of remainingGivers) {
-        if (!forbidden.get(giver)!.has(receiver)) {
+        if (!forbidden.get(giver)!.has(receiver) && assigned.get(receiver) !== giver) {
           possible = true;
           break;
         }
@@ -142,7 +143,7 @@ export function runSecretSantaDraw(
       const options = allowedByGiver.get(giver)!;
       let availableCount = 0;
       for (const candidate of options) {
-        if (!takenReceivers.has(candidate)) {
+        if (!takenReceivers.has(candidate) && assigned.get(candidate) !== giver) {
           availableCount++;
         }
       }
@@ -169,7 +170,7 @@ export function runSecretSantaDraw(
     remainingGivers.delete(giver);
 
     for (const receiver of candidates) {
-      if (takenReceivers.has(receiver)) continue;
+      if (takenReceivers.has(receiver) || assigned.get(receiver) === giver) continue;
 
       assigned.set(giver, receiver);
       takenReceivers.add(receiver);
