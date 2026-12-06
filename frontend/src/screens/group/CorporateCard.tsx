@@ -59,7 +59,7 @@ export function CorporateCard({ groupId }: { groupId: string }) {
   return (
     <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div>
-        <strong style={{ fontSize: 16 }}>🏢 {t('corpTitle')}</strong>
+        <strong style={{ fontSize: 16 }}>{t('corpTitle')}</strong>
         <p className="section-hint">{t('corpHint')}</p>
       </div>
 

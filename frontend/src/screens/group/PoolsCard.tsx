@@ -80,23 +80,25 @@ export function PoolsCard({ groupId, members, currentUserId, currency }: PoolsCa
   }
 
   return (
-    <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-        <div>
-          <strong style={{ fontSize: 16 }}>💰 {t('poolsTitle')}</strong>
-          <p className="section-hint">{t('poolsHint')}</p>
+    <>
+      <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+          <div>
+            <strong style={{ fontSize: 16 }}>{t('poolsTitle')}</strong>
+            <p className="section-hint">{t('poolsHint')}</p>
+          </div>
+          <button
+            type="button"
+            className="tg-pill-btn"
+            style={{ minWidth: 38, height: 36, padding: '0 10px' }}
+            onClick={() => {
+              triggerHaptic('light');
+              setSheetOpen(true);
+            }}
+          >
+            <Plus size={16} />
+          </button>
         </div>
-        <button
-          type="button"
-          className="tg-pill-btn ghost"
-          onClick={() => {
-            triggerHaptic('light');
-            setSheetOpen(true);
-          }}
-        >
-          <Plus size={15} />
-        </button>
-      </div>
 
       {pools.length === 0 && <p className="section-hint" style={{ margin: 0 }}>{t('poolEmpty')}</p>}
 
@@ -186,49 +188,50 @@ export function PoolsCard({ groupId, members, currentUserId, currency }: PoolsCa
       })}
 
       {error && <p style={{ margin: 0, color: 'var(--festive-red)', fontSize: 13 }}>{error}</p>}
-
-      <DraggableBottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={t('poolNew')}>
-        <form
-          onSubmit={createPool}
-          style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}
-        >
-          <OutlinedInput
-            label={t('poolTitleLabel')}
-            inputBg="#ffffff"
-            placeholder="AirPods"
-            value={title}
-            maxLength={120}
-            required
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <OutlinedInput
-            label={`${t('poolTargetLabel')}, ${currency}`}
-            inputBg="#ffffff"
-            inputMode="numeric"
-            placeholder="60 000"
-            value={target}
-            required
-            onChange={(e) => setTarget(e.target.value.replace(/[^\d\s]/g, ''))}
-          />
-          <div className="tg-input-group" style={{ '--input-bg': '#ffffff' } as React.CSSProperties}>
-            <label className="tg-input-label">{t('poolForLabel')}</label>
-            <select className="tg-input-field" value={forUserId} onChange={(e) => setForUserId(e.target.value)}>
-              <option value="">{t('poolForNobody')}</option>
-              {members
-                .filter((m) => m.id !== currentUserId)
-                .map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-          <button type="submit" className="tg-button-ios" disabled={busy || !title.trim() || !target}>
-            <HandCoins size={18} />
-            <span>{t('poolCreate')}</span>
-          </button>
-        </form>
-      </DraggableBottomSheet>
     </div>
+
+    <DraggableBottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={t('poolNew')}>
+      <form
+        onSubmit={createPool}
+        style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}
+      >
+        <OutlinedInput
+          label={t('poolTitleLabel')}
+          inputBg="#ffffff"
+          placeholder="AirPods"
+          value={title}
+          maxLength={120}
+          required
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <OutlinedInput
+          label={`${t('poolTargetLabel')}, ${currency}`}
+          inputBg="#ffffff"
+          inputMode="numeric"
+          placeholder="60 000"
+          value={target}
+          required
+          onChange={(e) => setTarget(e.target.value.replace(/[^\d\s]/g, ''))}
+        />
+        <div className="tg-input-group" style={{ '--input-bg': '#ffffff' } as React.CSSProperties}>
+          <label className="tg-input-label">{t('poolForLabel')}</label>
+          <select className="tg-input-field" value={forUserId} onChange={(e) => setForUserId(e.target.value)}>
+            <option value="">{t('poolForNobody')}</option>
+            {members
+              .filter((m) => m.id !== currentUserId)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+          </select>
+        </div>
+        <button type="submit" className="tg-button-ios" disabled={busy || !title.trim() || !target}>
+          <HandCoins size={18} />
+          <span>{t('poolCreate')}</span>
+        </button>
+      </form>
+    </DraggableBottomSheet>
+    </>
   );
 }

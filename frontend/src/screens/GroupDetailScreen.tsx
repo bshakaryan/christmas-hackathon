@@ -166,6 +166,7 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
     <button
       type="button"
       className="tg-pill-btn"
+      style={{ minWidth: 74, height: 38, padding: '0 14px' }}
       onClick={() => {
         triggerHaptic('light');
         onBack();
@@ -337,9 +338,9 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
         right={
           <button
             type="button"
-            className="tg-pill-btn ghost"
+            className="tg-pill-btn"
             aria-label={t('share')}
-            style={{ minWidth: 44, padding: '0 12px' }}
+            style={{ minWidth: 74, height: 38, padding: '0 14px' }}
             onClick={() => void handleShareInvite()}
           >
             <Share2 size={17} />

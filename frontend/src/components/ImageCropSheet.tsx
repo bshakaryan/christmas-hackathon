@@ -187,7 +187,7 @@ export function ImageCropSheet({
       canvas.height = outH;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        setError('Canvas unavailable');
+        setError(t('canvasUnavailable'));
         setApplying(false);
         return;
       }
@@ -208,7 +208,7 @@ export function ImageCropSheet({
       triggerHaptic('success');
       onConfirm(dataUrl);
     } catch {
-      setError('Не удалось обрезать изображение');
+      setError(t('cropFailedError'));
       setApplying(false);
     }
   }
@@ -257,7 +257,7 @@ export function ImageCropSheet({
                   setOffset({ x: 0, y: 0 });
                 }
               }}
-              onError={() => setError('Не удалось загрузить выбранное фото')}
+              onError={() => setError(t('cropLoadError'))}
               style={{
                 width: imgSize ? dispW : '100%',
                 height: imgSize ? dispH : '100%',

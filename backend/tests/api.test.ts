@@ -68,7 +68,7 @@ test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, stat
   assert.equal(created.status, 201);
   const group = created.json.group as { id: string; inviteCode: string };
 
-  // Invalid invite code returns 404 with clear error
+  // Invalid invite code returns 404 with clear error (and respects X-Lang)
   const badJoin = await invokeApp(app, '/api/groups/join', {
     method: 'POST',
     token: bob.token,
@@ -76,6 +76,24 @@ test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, stat
   });
   assert.equal(badJoin.status, 404);
   assert.ok(typeof badJoin.json.error === 'string' && badJoin.json.error.length > 0);
+
+  const badJoinEn = await invokeApp(app, '/api/groups/join', {
+    method: 'POST',
+    token: bob.token,
+    headers: { 'x-lang': 'en' },
+    body: JSON.stringify({ inviteCode: 'BAD999' }),
+  });
+  assert.equal(badJoinEn.status, 404);
+  assert.equal(badJoinEn.json.error, 'Group with this code was not found');
+
+  const badJoinKk = await invokeApp(app, '/api/groups/join', {
+    method: 'POST',
+    token: bob.token,
+    headers: { 'x-lang': 'kk' },
+    body: JSON.stringify({ inviteCode: 'BAD999' }),
+  });
+  assert.equal(badJoinKk.status, 404);
+  assert.equal(badJoinKk.json.error, 'Мұндай коды бар топ табылмады');
 
   // 3. Others join via invite code
   for (const u of [bob, carol, dave]) {
@@ -155,6 +173,16 @@ test('full MVP flow: auth, group, exclusions, draw, strict anonymity, chat, stat
     }
   }
   assert.ok(bobSantaToken, 'Someone must have drawn Bob');
+
+  // Elf AI returns curated ideas without external AI_API_KEY in requested language
+  const elfIdeas = await invokeApp(app, `/api/groups/${group.id}/gift-ideas`, {
+    method: 'POST',
+    token: bobSantaToken,
+    body: JSON.stringify({ interests: 'coffee, tech', lang: 'en' }),
+  });
+  assert.equal(elfIdeas.status, 200);
+  const ideasList = elfIdeas.json.ideas as Array<{ title: string; price: string; why: string }>;
+  assert.ok(Array.isArray(ideasList) && ideasList.length > 0);
 
   // Santa writes to Bob anonymously
   const msgRes = await invokeApp(app, `/api/groups/${group.id}/chat/to-recipient`, {

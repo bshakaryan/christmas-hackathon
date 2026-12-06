@@ -19,6 +19,7 @@ import { registerLinkPreviewRoute } from './linkPreview.js';
 import { matchInviteOnJoin, registerCorporateRoutes } from './corporate.js';
 import { registerPoolRoutes } from './pools.js';
 import { registerAvatarRoute } from './avatar.js';
+import { localizeError, normalizeLang } from './errors.js';
 
 export interface AppConfig {
   jwtSecret: string;
@@ -88,6 +89,27 @@ export function createApp(
   const app = express();
   app.use(cors());
   app.use(express.json({ limit: '5mb' }));
+  app.use((req, res, next) => {
+    const lang = normalizeLang(req.headers['x-lang'] ?? req.query.lang);
+    if (lang !== 'ru') {
+      const origJson = res.json.bind(res);
+      res.json = ((body: unknown) => {
+        if (
+          body &&
+          typeof body === 'object' &&
+          'error' in body &&
+          typeof (body as { error?: unknown }).error === 'string'
+        ) {
+          return origJson({
+            ...body,
+            error: localizeError((body as { error: string }).error, lang),
+          });
+        }
+        return origJson(body);
+      }) as typeof res.json;
+    }
+    next();
+  });
 
   const requireAuth = createAuthMiddleware(db, config.jwtSecret);
 

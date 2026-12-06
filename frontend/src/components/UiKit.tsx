@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
 
@@ -166,16 +167,39 @@ export function resizeImageToDataUrl(file: File, maxSize = 480): Promise<string>
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('Canvas unavailable'));
+          const lang = localStorage.getItem('secret_santa_lang');
+          reject(
+            new Error(
+              lang === 'kk' ? 'Canvas қолжетімсіз' : lang === 'en' ? 'Canvas unavailable' : 'Canvas недоступен',
+            ),
+          );
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
         resolve(canvas.toDataURL('image/jpeg', 0.84));
       };
-      img.onerror = () => reject(new Error('Не удалось прочитать изображение'));
+      img.onerror = () => {
+        const lang = localStorage.getItem('secret_santa_lang');
+        reject(
+          new Error(
+            lang === 'kk'
+              ? 'Суретті оқу мүмкін болмады'
+              : lang === 'en'
+                ? 'Could not read image'
+                : 'Не удалось прочитать изображение',
+          ),
+        );
+      };
       img.src = String(reader.result);
     };
-    reader.onerror = () => reject(new Error('Ошибка чтения файла'));
+    reader.onerror = () => {
+      const lang = localStorage.getItem('secret_santa_lang');
+      reject(
+        new Error(
+          lang === 'kk' ? 'Файлды оқу қатесі' : lang === 'en' ? 'File read error' : 'Ошибка чтения файла',
+        ),
+      );
+    };
     reader.readAsDataURL(file);
   });
 }
@@ -290,7 +314,7 @@ export function DraggableBottomSheet({
           transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
         };
 
-  return (
+  const modalContent = (
     <div
       className={`tg-sheet-backdrop ${closing ? 'closing' : ''}`}
       style={
@@ -340,6 +364,13 @@ export function DraggableBottomSheet({
       </div>
     </div>
   );
+
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? document.querySelector('.tg-app-shell') || document.body
+      : null;
+
+  return portalTarget ? createPortal(modalContent, portalTarget) : modalContent;
 }
 
 interface ConfirmSheetProps {

@@ -9,7 +9,7 @@ import type { NotificationService } from '../src/telegramBot.js';
 export async function invokeApp(
   app: Express,
   urlPath: string,
-  options: { method?: string; body?: string; token?: string } = {},
+  options: { method?: string; body?: string; token?: string; headers?: Record<string, string> } = {},
 ): Promise<{ status: number; json: Record<string, unknown> }> {
   const buf = options.body ? Buffer.from(options.body, 'utf8') : null;
   const req = Object.assign(Readable.from(buf ? [buf] : []), {
@@ -21,6 +21,7 @@ export async function invokeApp(
       'content-type': 'application/json',
       ...(buf ? { 'content-length': String(buf.length) } : {}),
       ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
+      ...(options.headers || {}),
     },
     socket: { remoteAddress: '127.0.0.1' },
     connection: { remoteAddress: '127.0.0.1' },

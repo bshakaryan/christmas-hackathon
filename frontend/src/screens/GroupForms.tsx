@@ -60,7 +60,7 @@ export function JoinGroupScreen({ initialCode = '', onCancel, onJoined }: JoinGr
       }, 220);
     } catch (err) {
       setStatus('error');
-      setErrorMessage((err as Error).message || 'Неверный код группы');
+      setErrorMessage((err as Error).message || t('invalidGroupCode'));
       setShakeKey((k) => k + 1);
       triggerHaptic('error');
     }
@@ -315,7 +315,7 @@ export function CreateGroupScreen({ onCancel, onCreated }: CreateGroupScreenProp
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
-      setError('Введите название группы');
+      setError(t('enterGroupName'));
       return;
     }
     if (giftDate < drawDate) {
