@@ -6,9 +6,9 @@ import { createJinglePlayer, type JinglePlayer } from '../../lib/jingle';
 import { triggerHaptic } from '../../lib/telegram';
 import { GiftScene } from '../../scene/GiftScene';
 import type { WrappedClue, WrappedState } from '../../types';
+import { StoryBars, useStoryGestures } from './storyUtils';
 
 type Step = 'intro' | 'clue' | 'reveal' | 'letter' | 'scene';
-const STEPS: Step[] = ['intro', 'clue', 'reveal', 'letter', 'scene'];
 const THEMES: Record<Step, string> = { intro: 'ice', clue: 'blue', reveal: 'red', letter: 'stripes', scene: 'night' };
 
 const CONFETTI_COLORS = ['#fde68a', '#f7c3cf', '#ffffff', '#e2342b', '#1f6b3a', '#fbf3e4'];
@@ -121,24 +121,37 @@ export function SantaWrapped({ groupId, onClose }: SantaWrappedProps) {
   const [error, setError] = useState('');
   const [musicOn, setMusicOn] = useState(true);
   const [envelopeOpened, setEnvelopeOpened] = useState(false);
+  const [openedFinished, setOpenedFinished] = useState(false);
+  const [recordingScene, setRecordingScene] = useState(false);
   const player = useRef<JinglePlayer | null>(null);
 
   useEffect(() => {
     apiRequest<WrappedState>(`/groups/${groupId}/wrapped`)
       .then((state) => {
         setGame(state);
-        if (state.finished) setStep('reveal');
-        else if (state.guesses.length > 0) setStep('clue');
+        if (state.finished) {
+          setOpenedFinished(true);
+          setStep('reveal');
+        } else if (state.guesses.length > 0) {
+          setStep('clue');
+        }
+        if (musicOn && !player.current) {
+          player.current = createJinglePlayer();
+          player.current.start();
+        }
       })
       .catch((err) => setError((err as Error).message));
     return () => player.current?.stop();
   }, [groupId]);
 
-  // браузеры не дают играть звук без касания, поэтому музыка стартует по кнопке
-  function startMusic() {
-    if (!musicOn || player.current) return;
-    player.current = createJinglePlayer();
-    player.current.start();
+  function ensureMusic() {
+    if (!musicOn) return;
+    if (!player.current) {
+      player.current = createJinglePlayer();
+      player.current.start();
+    } else {
+      player.current.resume();
+    }
   }
 
   function toggleMusic() {
@@ -220,20 +233,78 @@ export function SantaWrapped({ groupId, onClose }: SantaWrappedProps) {
     onClose(Boolean(game?.finished));
   }
 
-  const stepIndex = STEPS.indexOf(step);
+  const visibleSteps: Step[] = useMemo(() => {
+    const base: Step[] = openedFinished ? ['reveal', 'letter'] : ['intro', 'clue', 'reveal', 'letter'];
+    if (game?.scene) base.push('scene');
+    return base;
+  }, [openedFinished, game?.scene]);
+
+  const stepDuration: number | null = useMemo(() => {
+    if (!game) return null;
+    switch (step) {
+      case 'intro':
+        return 4500;
+      case 'clue':
+        return null;
+      case 'reveal':
+        return 5500;
+      case 'letter':
+        return Math.min(18000, Math.max(7000, 2100 + letterText.length * 32 + 3500));
+      case 'scene':
+        return 11500;
+    }
+  }, [game, step, letterText.length]);
+
+  function handleNext() {
+    if (!game) return;
+    if (step === 'intro') setStep('clue');
+    else if (step === 'reveal') setStep('letter');
+    else if (step === 'letter') {
+      if (game.scene) setStep('scene');
+      else close();
+    } else if (step === 'scene') {
+      close();
+    }
+  }
+
+  function handlePrev() {
+    if (step === 'clue') setStep('intro');
+    else if (step === 'letter') setStep('reveal');
+    else if (step === 'scene') setStep('letter');
+  }
+
+  const story = useStoryGestures({
+    activeKey: game ? step : 'loading',
+    durationMs: stepDuration,
+    paused: recordingScene,
+    canPrev: step === 'clue' || step === 'letter' || step === 'scene',
+    canNext: Boolean(game) && step !== 'clue',
+    onNext: handleNext,
+    onPrev: handlePrev,
+    onInteract: ensureMusic,
+  });
+
+  const stepIndex = Math.max(0, visibleSteps.indexOf(step));
   const attemptsLeft = game ? game.maxAttempts - game.guesses.length : 0;
   const currentClue = game?.clues[game.clues.length - 1];
   const earlierClues = game?.clues.slice(0, -1) ?? [];
 
   return (
-    <div className={`wrapped-overlay ${THEMES[step]}`} role="dialog" aria-modal="true">
+    <div
+      ref={story.containerRef}
+      className={`wrapped-overlay ${THEMES[step]}`}
+      role="dialog"
+      aria-modal="true"
+      {...story.gestureHandlers}
+    >
       {step === 'intro' && <FallingSnow />}
 
-      <div className="wrapped-bars">
-        {STEPS.map((s, i) => (
-          <span key={s} className={i <= stepIndex ? 'done' : ''} />
-        ))}
-      </div>
+      <StoryBars
+        count={visibleSteps.length}
+        activeIndex={stepIndex}
+        fillRef={story.fillRef}
+        staticActive={stepDuration === null}
+      />
       <div className="wrapped-top">
         <span>Santa Wrapped</span>
         <div className="wrapped-top-actions">
@@ -266,17 +337,6 @@ export function SantaWrapped({ groupId, onClose }: SantaWrappedProps) {
           <span className="wrapped-kicker">01 — The mystery</span>
           <h2 className="wrapped-big">{t('wrIntroTitle')}</h2>
           <p className="wrapped-lead">{t('wrIntroText')}</p>
-          <button
-            type="button"
-            className="wrapped-btn"
-            onClick={() => {
-              triggerHaptic('medium');
-              startMusic();
-              setStep('clue');
-            }}
-          >
-            {t('wrStart')} 🎄
-          </button>
         </div>
       )}
 
@@ -347,9 +407,6 @@ export function SantaWrapped({ groupId, onClose }: SantaWrappedProps) {
               {game.solved ? tf('wrSolvedIn', { n: game.guesses.length }) : t('wrNotSolved')}
             </p>
             <Marquee className="strip">{t('wrStrip')} ✦ New Year ✦ New start ✦</Marquee>
-            <button type="button" className="wrapped-btn" onClick={() => setStep('letter')}>
-              {t('wrNext')}
-            </button>
           </div>
         </>
       )}
@@ -376,7 +433,12 @@ export function SantaWrapped({ groupId, onClose }: SantaWrappedProps) {
                 <span className="paper-star" style={{ left: -12, top: -26 }}>
                   ✶
                 </span>
-                <div className="letter-sheet" onClick={typed.finish} role="presentation">
+                <div
+                  className="letter-sheet"
+                  data-no-story={!typed.done ? 'true' : undefined}
+                  onClick={typed.finish}
+                  role="presentation"
+                >
                   {typed.visible}
                   {!typed.done && <span className="caret" />}
                   {typed.done && <div className="letter-sign">— {game.santa.name} 🎅</div>}
@@ -390,25 +452,18 @@ export function SantaWrapped({ groupId, onClose }: SantaWrappedProps) {
               )}
             </>
           )}
-
-          <button
-            type="button"
-            className="wrapped-btn"
-            onClick={() => (game.scene ? setStep('scene') : close())}
-            style={{ marginTop: 'auto' }}
-          >
-            {game.scene ? t('wrNext') : t('wrDone')}
-          </button>
         </div>
       )}
 
       {game?.scene && step === 'scene' && (
         <div className="wrapped-slide" key="scene" style={{ justifyContent: 'flex-start' }}>
           <span className="wrapped-kicker">05 — {t('sceneKicker')}</span>
-          <GiftScene scene={game.scene} musicOn={musicOn} />
-          <button type="button" className="wrapped-btn" onClick={close}>
-            {t('wrDone')}
-          </button>
+          <GiftScene
+            scene={game.scene}
+            musicOn={musicOn}
+            onRecordingChange={setRecordingScene}
+            onReplay={story.reset}
+          />
         </div>
       )}
     </div>

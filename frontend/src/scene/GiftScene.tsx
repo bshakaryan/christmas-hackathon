@@ -280,7 +280,17 @@ function pickMimeType() {
   return options.find((type) => MediaRecorder.isTypeSupported(type)) ?? null;
 }
 
-export function GiftScene({ scene, musicOn }: { scene: SceneData; musicOn: boolean }) {
+export function GiftScene({
+  scene,
+  musicOn,
+  onRecordingChange,
+  onReplay,
+}: {
+  scene: SceneData;
+  musicOn: boolean;
+  onRecordingChange?: (recording: boolean) => void;
+  onReplay?: () => void;
+}) {
   const { t, tf } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const startRef = useRef(0);
@@ -350,12 +360,14 @@ export function GiftScene({ scene, musicOn }: { scene: SceneData; musicOn: boole
   function replay() {
     triggerHaptic('light');
     startRef.current = performance.now();
+    onReplay?.();
   }
 
   async function saveVideo() {
     const canvas = canvasRef.current;
     if (!canvas || !mimeType || recording) return;
     setRecording(true);
+    onRecordingChange?.(true);
     setError('');
     triggerHaptic('medium');
 
@@ -398,6 +410,7 @@ export function GiftScene({ scene, musicOn }: { scene: SceneData; musicOn: boole
       if ((err as Error).name !== 'AbortError') setError((err as Error).message);
     } finally {
       setRecording(false);
+      onRecordingChange?.(false);
     }
   }
 

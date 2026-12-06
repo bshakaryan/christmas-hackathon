@@ -32,6 +32,7 @@ const BEAT = 0.26; // секунды на четверть — весело, н�
 
 export interface JinglePlayer {
   start(): void;
+  resume(): void;
   stop(): void;
   // звук в виде потока — чтобы записать его в видео вместе с картинкой
   stream(): MediaStream | null;
@@ -85,6 +86,11 @@ export function createJinglePlayer(): JinglePlayer {
       master.gain.value = 0.18;
       master.connect(ctx.destination);
       scheduleLoop();
+    },
+    resume() {
+      if (ctx?.state === 'suspended') {
+        void ctx.resume();
+      }
     },
     stop() {
       window.clearTimeout(timer);

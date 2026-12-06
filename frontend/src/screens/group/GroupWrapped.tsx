@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { ChevronRight, Share2, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Share2, X } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { botLink } from '../../lib/invite';
 import { useI18n, type TranslationKeys } from '../../lib/i18n';
 import { getTelegramWebApp, triggerHaptic } from '../../lib/telegram';
 import type { GroupWrappedStats } from '../../types';
 import { Confetti, Marquee } from './SantaWrapped';
+import { StoryBars, useStoryGestures } from './storyUtils';
 
 const AWARD_ICONS: Record<string, string> = {
   sherlock: '🕵️',
@@ -35,6 +36,13 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
 
   const slides = stats ? (stats.awards.length ? 3 : 2) : 1;
 
+  const slideDuration = useMemo(() => {
+    if (!stats) return null;
+    if (slide === 0) return 5000;
+    if (slide === 1) return 5500;
+    return Math.min(11000, Math.max(6000, stats.awards.length * 2000 + 3000));
+  }, [stats, slide]);
+
   async function share() {
     if (!stats) return;
     triggerHaptic('light');
@@ -50,19 +58,24 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
     else window.open(link, '_blank');
   }
 
-  function next() {
-    triggerHaptic('light');
-    if (slide < slides - 1) setSlide(slide + 1);
-    else onClose();
-  }
+  const story = useStoryGestures({
+    activeKey: stats ? `s-${slide}` : 'loading',
+    durationMs: slideDuration,
+    canPrev: slide > 0,
+    canNext: Boolean(stats),
+    onNext: () => (slide < slides - 1 ? setSlide(slide + 1) : onClose()),
+    onPrev: () => setSlide((s) => Math.max(0, s - 1)),
+  });
 
   return (
-    <div className={`wrapped-overlay ${['red', 'cream', 'green'][slide]}`} role="dialog" aria-modal="true">
-      <div className="wrapped-bars">
-        {Array.from({ length: slides }, (_, i) => (
-          <span key={i} className={i <= slide ? 'done' : ''} />
-        ))}
-      </div>
+    <div
+      ref={story.containerRef}
+      className={`wrapped-overlay ${['red', 'cream', 'green'][slide]}`}
+      role="dialog"
+      aria-modal="true"
+      {...story.gestureHandlers}
+    >
+      <StoryBars count={slides} activeIndex={slide} fillRef={story.fillRef} staticActive={!stats} />
       <div className="wrapped-top">
         <span>Group Wrapped</span>
         <button type="button" className="wrapped-close" aria-label={t('close')} onClick={onClose}>
@@ -90,9 +103,6 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
               <strong>{stats.letters}</strong>
               <span>{t('gwLetters')}</span>
             </div>
-            <button type="button" className="wrapped-btn" onClick={next}>
-              {t('wrNext')} <ChevronRight size={18} style={{ verticalAlign: 'middle' }} />
-            </button>
           </div>
         </>
       )}
@@ -113,9 +123,6 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
             <strong>{stats.thanks}</strong>
             <span>{t('gwThanks')}</span>
           </div>
-          <button type="button" className="wrapped-btn" onClick={next}>
-            {slides > 2 ? t('wrNext') : t('wrDone')}
-          </button>
           <button type="button" className="wrapped-btn ghost" onClick={() => void share()}>
             <Share2 size={15} style={{ verticalAlign: 'middle' }} /> {t('gwShare')}
           </button>
@@ -134,9 +141,6 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
               </div>
             </div>
           ))}
-          <button type="button" className="wrapped-btn" onClick={next}>
-            {t('wrDone')}
-          </button>
           <button type="button" className="wrapped-btn ghost" onClick={() => void share()}>
             <Share2 size={15} style={{ verticalAlign: 'middle' }} /> {t('gwShare')}
           </button>
