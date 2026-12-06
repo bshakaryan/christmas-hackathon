@@ -1,12 +1,37 @@
-# Secret Santa — Telegram Mini App
+<div align="center">
 
-**Тайный Санта для команд и компаний: жеребьёвка, вишлисты, анонимный чат и Santa Wrapped — финал, где Санту надо угадать, а его персонаж приносит подарок под ёлку.**
+# Secret Santa
 
-**Live:** https://santa-test.onrender.com — основной вход через Telegram-бота.
+**Тайный Санта, после которого хочется устроить его ещё раз.**<br>
+Жеребьёвка, вишлисты и анонимный чат прямо в Telegram, а в финале — Santa Wrapped: угадай своего Санту, прочитай его письмо и посмотри, как его персонаж кладёт твой подарок под ёлку.
 
-**Для жюри:** при локальном запуске (или с `SEED_DEMO=true` и `ALLOW_DEV_AUTH=true`) на экране входа появляются кнопки «Алина (организатор) / Кирилл / Диана / Тимур». Группа **Astana IT University** уже создана — можно пройти весь путь от вишлиста до финальной сцены за пару минут.
+[![Live](https://img.shields.io/badge/LIVE-santa--test.onrender.com-e2332b?style=for-the-badge&labelColor=555)](https://santa-test.onrender.com)
+[![Demo](https://img.shields.io/badge/TRY_IT-90_SECONDS-1d3a5c?style=for-the-badge&labelColor=555)](#попробовать-за-90-секунд)
+[![Jury](https://img.shields.io/badge/JURY-GUIDE-6b2d5c?style=for-the-badge&labelColor=555)](#для-жюри)
+
+![tests](https://img.shields.io/badge/tests-24_passing-2e8b57)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-1d3a5c)
+![React](https://img.shields.io/badge/React-19-1d3a5c)
+![Telegram](https://img.shields.io/badge/Telegram-Mini_App-2aabee)
+![AI](https://img.shields.io/badge/works_without_AI-yes-2e8b57)
+![languages](https://img.shields.io/badge/languages-RU_%C2%B7_KZ_%C2%B7_EN-e2332b)
+![licence](https://img.shields.io/badge/licence-MIT-6b2d5c)
+
+<img src="docs/scene.gif" width="300" alt="Финальная сцена Santa Wrapped: персонаж Санты кладёт подарок под ёлку">
+
+<sub>Финальная сцена собирается на телефоне под каждую пару: имя Санты, его персонаж, подарок из вишлиста и название группы на гирлянде.</sub>
+
+<br><br>
+
+<img src="docs/hero.png" alt="Экраны приложения" width="100%">
+
+</div>
 
 ---
+
+## Для жюри
+
+Основной вход — через Telegram-бота. Для быстрой проверки в браузере есть демо-вход: локально он включён сам, на Render — переменными `ALLOW_DEV_AUTH=true` и `SEED_DEMO=true`. На экране входа появятся кнопки **Алина (организатор) / Кирилл / Диана / Тимур**, группа **Astana IT University** уже создана.
 
 ## Скриншоты
 
