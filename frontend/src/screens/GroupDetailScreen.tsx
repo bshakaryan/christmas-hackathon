@@ -29,7 +29,7 @@ import {
   resizeImageToDataUrl,
 } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
-import { inviteLink } from '../lib/invite';
+import { inviteLink, inviteLinkSync } from '../lib/invite';
 import { useI18n } from '../lib/i18n';
 import { getTelegramWebApp, triggerHaptic } from '../lib/telegram';
 import type { GroupDetailResponse, MyAssignment, MySantaStatus, RevealPair, WrappedState } from '../types';
@@ -217,14 +217,22 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
     setTimeout(() => setCopied(false), 1800);
   }
 
-  async function handleShareInvite() {
-    triggerHaptic('light');
-    const inviteUrl = await inviteLink(group.inviteCode);
+  function openShareDialog(inviteUrl: string) {
     const text = tf('inviteShareText', { name: group.name, code: group.inviteCode });
     const shareLink = `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${encodeURIComponent(text)}`;
     const tg = getTelegramWebApp();
     if (tg?.openTelegramLink) tg.openTelegramLink(shareLink);
     else window.open(shareLink, '_blank');
+  }
+
+  function handleShareInvite() {
+    triggerHaptic('light');
+    const syncUrl = inviteLinkSync(group.inviteCode);
+    if (syncUrl) {
+      openShareDialog(syncUrl);
+      return;
+    }
+    void inviteLink(group.inviteCode).then(openShareDialog);
   }
 
   function handleAddExclusion() {

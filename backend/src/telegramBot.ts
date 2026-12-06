@@ -58,6 +58,7 @@ export function createNotificationService(
   webAppUrl?: string,
 ): NotificationService {
   let bot: Bot | null = null;
+  let knownUsername: string | null = process.env.BOT_USERNAME?.trim() || null;
   const canOpenApp = Boolean(webAppUrl && webAppUrl.startsWith('https://'));
 
   // кнопка, которая открывает Mini App сразу на нужном экране
@@ -197,6 +198,8 @@ export function createNotificationService(
       // меню, описание и подсказки команд — то, что человек видит до первого сообщения
       void (async () => {
         try {
+          const me = await bot!.api.getMe();
+          if (me.username) knownUsername = me.username;
           await bot!.api.setMyCommands([
             { command: 'start', description: 'Как это работает' },
             { command: 'groups', description: 'Мои группы' },
@@ -262,6 +265,7 @@ export function createNotificationService(
     },
 
     botUsername() {
+      if (knownUsername) return knownUsername;
       if (!bot || !bot.isInited()) return null;
       return bot.botInfo.username ?? null;
     },
