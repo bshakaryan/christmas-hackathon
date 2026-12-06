@@ -13,25 +13,11 @@ services:
         value: 22.14.0
       - key: NODE_ENV
         value: production
-      # Бесплатный Render стирает диск при каждом деплое, поэтому данные живут
-      # в Turso, а здесь только локальная реплика.
-      - key: TURSO_DATABASE_URL
-        sync: false
-      - key: TURSO_AUTH_TOKEN
-        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: BOT_TOKEN
         sync: false
-      - key: WEBAPP_URL
-        sync: false
       - key: MINIAPP_SHORT_NAME
-        sync: false
+        value: tssb
       - key: ALLOW_DEV_AUTH
         value: "false"
-      - key: AI_API_KEY
-        sync: false
-      - key: AI_MODEL
-        value: openai/gpt-oss-120b
-      - key: AI_BASE_URL
-        value: https://api.groq.com/openai/v1
