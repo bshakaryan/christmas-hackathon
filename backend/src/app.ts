@@ -1254,6 +1254,86 @@ export function createApp(
     res.json({ ok: true, drawDate, giftDate });
   });
 
+  app.post('/api/groups/:id/leave', requireAuth, (req: AuthedRequest, res) => {
+    const groupId = String(req.params.id);
+    const userId = req.userId!;
+    const group = getGroup(db, groupId);
+
+    if (!group) {
+      res.status(404).json({ error: 'Группа не найдена' });
+      return;
+    }
+    if (!getMemberRole(db, groupId, userId)) {
+      res.status(404).json({ error: 'Вы не состоите в этой группе' });
+      return;
+    }
+
+    let groupDeleted = false;
+    db.exec('BEGIN');
+    try {
+      removeMembership(db, groupId, userId);
+      const nextMember = db
+        .prepare('SELECT user_id FROM group_members WHERE group_id = ? ORDER BY joined_at ASC LIMIT 1')
+        .get(groupId) as { user_id: string } | undefined;
+
+      if (!nextMember) {
+        deleteGroup(db, groupId);
+        groupDeleted = true;
+      } else if (group.organizer_id === userId) {
+        db.prepare('UPDATE groups SET organizer_id = ? WHERE id = ?').run(nextMember.user_id, groupId);
+        db.prepare("UPDATE group_members SET role = 'organizer' WHERE group_id = ? AND user_id = ?").run(
+          groupId,
+          nextMember.user_id,
+        );
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    res.json({ ok: true, groupDeleted });
+  });
+
+  app.delete('/api/groups/:id', requireAuth, (req: AuthedRequest, res) => {
+    const groupId = String(req.params.id);
+    const userId = req.userId!;
+    const group = getGroup(db, groupId);
+
+    if (!group) {
+      res.status(404).json({ error: 'Группа не найдена' });
+      return;
+    }
+    if (group.organizer_id !== userId) {
+      res.status(403).json({ error: 'Удалить группу может только организатор' });
+      return;
+    }
+
+    const otherMembers = db
+      .prepare('SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?')
+      .all(groupId, userId) as Array<{ user_id: string }>;
+
+    db.exec('BEGIN');
+    try {
+      deleteGroup(db, groupId);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    for (const m of otherMembers) {
+      void notifier.notifyUser({
+        userId: m.user_id,
+        type: 'system',
+        title: '🗑 Группа удалена',
+        body: `Группа «${group.name}» была удалена организатором.`,
+      });
+    }
+
+    res.json({ ok: true });
+  });
+
   // --- REVEAL & THANK YOU ---
   app.post('/api/groups/:id/reveal', requireAuth, async (req: AuthedRequest, res) => {
     const groupId = String(req.params.id);
@@ -1390,6 +1470,8 @@ export function createApp(
          FROM assignments a
          JOIN groups g ON g.id = a.group_id
          JOIN users u ON u.id = a.receiver_id
+         JOIN group_members gm1 ON gm1.group_id = a.group_id AND gm1.user_id = a.giver_id
+         JOIN group_members gm2 ON gm2.group_id = a.group_id AND gm2.user_id = a.receiver_id
          WHERE a.giver_id = ? AND g.status IN ('drawn', 'revealed')`,
       )
       .all(userId, userId) as Array<Record<string, unknown>>;
@@ -1403,6 +1485,8 @@ export function createApp(
                 (SELECT COUNT(*) FROM anonymous_messages m WHERE m.assignment_id = a.id AND m.sender_id != ? AND m.is_read = 0) as unreadCount
          FROM assignments a
          JOIN groups g ON g.id = a.group_id
+         JOIN group_members gm1 ON gm1.group_id = a.group_id AND gm1.user_id = a.giver_id
+         JOIN group_members gm2 ON gm2.group_id = a.group_id AND gm2.user_id = a.receiver_id
          WHERE a.receiver_id = ? AND g.status IN ('drawn', 'revealed')`,
       )
       .all(userId, userId) as Array<Record<string, unknown>>;

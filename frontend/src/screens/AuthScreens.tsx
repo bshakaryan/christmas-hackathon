@@ -216,11 +216,6 @@ interface ProfileSetupScreenProps {
   onComplete: (user: User) => void;
 }
 
-const PRESET_AVATARS = [
-  '/assets/figma/dino_avatar.png',
-  '/assets/figma/fstik_santa.png',
-];
-
 export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps) {
   const { t } = useI18n();
   const [name, setName] = useState(user.name === 'Santa Guest' ? '' : user.name);
@@ -337,36 +332,6 @@ export function ProfileSetupScreen({ user, onComplete }: ProfileSetupScreenProps
           >
             {t('setupHint')}
           </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: 10 }}>
-          {PRESET_AVATARS.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => {
-                triggerHaptic('select');
-                setAvatarUrl(preset);
-              }}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '999px',
-                padding: 2,
-                border:
-                  avatarUrl === preset ? '2px solid var(--link_color)' : '1px solid rgba(0,0,0,0.1)',
-                background: '#fff',
-                cursor: 'pointer',
-                overflow: 'hidden',
-              }}
-            >
-              <img
-                src={preset}
-                alt="Preset"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '999px' }}
-              />
-            </button>
-          ))}
         </div>
 
         <div style={{ width: '100%' }}>

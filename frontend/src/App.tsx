@@ -270,6 +270,13 @@ export default function App() {
               setSubView({ type: 'none' });
               void refreshGroups();
             }}
+            onGroupRemoved={() => {
+              const removedGroupId = subView.groupId;
+              setSubView({ type: 'none' });
+              setSelectedChat((prev) => (prev?.groupId === removedGroupId ? null : prev));
+              void refreshGroups();
+              void refreshChatsUnread();
+            }}
             onOpenChat={(groupId, role) => {
               setSubView({ type: 'none' });
               setSelectedChat({ groupId, role });

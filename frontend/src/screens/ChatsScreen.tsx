@@ -41,16 +41,21 @@ export function ChatsScreen({
   }
 
   async function loadMessages(groupId: string, role: 'to-recipient' | 'from-santa') {
-    const res = await apiRequest<{
-      peerTitle: string;
-      peerAvatar: string | null;
-      groupName: string;
-      messages: ChatMessage[];
-    }>(`/groups/${groupId}/chat/${role}`);
-    setPeerTitle(res.peerTitle);
-    setPeerAvatar(res.peerAvatar ?? null);
-    setGroupName(res.groupName);
-    setMessages(res.messages);
+    try {
+      const res = await apiRequest<{
+        peerTitle: string;
+        peerAvatar: string | null;
+        groupName: string;
+        messages: ChatMessage[];
+      }>(`/groups/${groupId}/chat/${role}`);
+      setPeerTitle(res.peerTitle);
+      setPeerAvatar(res.peerAvatar ?? null);
+      setGroupName(res.groupName);
+      setMessages(res.messages);
+    } catch {
+      onSelectThread(null);
+      void loadThreads();
+    }
   }
 
   useEffect(() => {

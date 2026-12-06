@@ -536,3 +536,91 @@ test('character and gift title end up in the final scene', async () => {
   assert.equal(scene.recipientName, 'Bob');
   assert.equal(scene.groupName, 'Семья');
 });
+
+test('leaving a group removes membership and deletes related chats', async () => {
+  const h = createTestHarness();
+  const [org, bob, carol] = await registerUsers(h.app, ['Org', 'Bob', 'Carol']);
+  const group = await makeGroup(h, org.token);
+  await join(h, group.inviteCode, [bob.token, carol.token]);
+  await invokeApp(h.app, `/api/groups/${group.id}/draw`, { method: 'POST', token: org.token });
+
+  // Bob sends messages in both directions
+  await invokeApp(h.app, `/api/groups/${group.id}/chat/to-recipient`, {
+    method: 'POST',
+    token: bob.token,
+    body: JSON.stringify({ text: 'Привет получатель' }),
+  });
+  await invokeApp(h.app, `/api/groups/${group.id}/chat/from-santa`, {
+    method: 'POST',
+    token: bob.token,
+    body: JSON.stringify({ text: 'Привет Санта' }),
+  });
+
+  const chatsBefore = await invokeApp(h.app, '/api/chats', { token: bob.token });
+  assert.equal((chatsBefore.json.threads as unknown[]).length, 2);
+
+  // Non-organizer leaves
+  const leaveRes = await invokeApp(h.app, `/api/groups/${group.id}/leave`, {
+    method: 'POST',
+    token: bob.token,
+  });
+  assert.equal(leaveRes.status, 200);
+  assert.equal(leaveRes.json.groupDeleted, false);
+
+  const bobGroups = await invokeApp(h.app, '/api/groups', { token: bob.token });
+  assert.equal((bobGroups.json.groups as unknown[]).length, 0);
+
+  const bobChatsAfter = await invokeApp(h.app, '/api/chats', { token: bob.token });
+  assert.equal((bobChatsAfter.json.threads as unknown[]).length, 0);
+
+  const msgCount = h.db
+    .prepare('SELECT COUNT(*) as cnt FROM anonymous_messages WHERE group_id = ?')
+    .get(group.id) as { cnt: number };
+  assert.equal(msgCount.cnt, 0);
+});
+
+test('only organizer can delete group and deleting removes it and all chats for everyone', async () => {
+  const h = createTestHarness();
+  const [org, bob, carol] = await registerUsers(h.app, ['Org', 'Bob', 'Carol']);
+  const group = await makeGroup(h, org.token);
+  await join(h, group.inviteCode, [bob.token, carol.token]);
+  await invokeApp(h.app, `/api/groups/${group.id}/draw`, { method: 'POST', token: org.token });
+
+  await invokeApp(h.app, `/api/groups/${group.id}/chat/to-recipient`, {
+    method: 'POST',
+    token: org.token,
+    body: JSON.stringify({ text: 'Сюрприз' }),
+  });
+  await invokeApp(h.app, `/api/groups/${group.id}/chat/to-recipient`, {
+    method: 'POST',
+    token: carol.token,
+    body: JSON.stringify({ text: 'Скоро вручение' }),
+  });
+
+  // Non-organizer cannot delete
+  const forbiddenDel = await invokeApp(h.app, `/api/groups/${group.id}`, {
+    method: 'DELETE',
+    token: bob.token,
+  });
+  assert.equal(forbiddenDel.status, 403);
+
+  // Organizer deletes the group
+  const okDel = await invokeApp(h.app, `/api/groups/${group.id}`, {
+    method: 'DELETE',
+    token: org.token,
+  });
+  assert.equal(okDel.status, 200);
+
+  for (const user of [org, bob, carol]) {
+    const groupsRes = await invokeApp(h.app, '/api/groups', { token: user.token });
+    assert.equal((groupsRes.json.groups as unknown[]).length, 0);
+
+    const chatsRes = await invokeApp(h.app, '/api/chats', { token: user.token });
+    assert.equal((chatsRes.json.threads as unknown[]).length, 0);
+  }
+
+  const leftMsgs = h.db
+    .prepare('SELECT COUNT(*) as cnt FROM anonymous_messages WHERE group_id = ?')
+    .get(group.id) as { cnt: number };
+  assert.equal(leftMsgs.cnt, 0);
+});

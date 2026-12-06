@@ -10,6 +10,19 @@ export function deleteWishlistItem(db: Db, itemId: string) {
 
 // Всё, что связывает человека с группой. Аккаунт и личный вишлист остаются.
 export function removeMembership(db: Db, groupId: string, userId: string) {
+  db.prepare(
+    `DELETE FROM anonymous_messages
+     WHERE group_id = ? AND assignment_id IN (
+       SELECT id FROM assignments WHERE group_id = ? AND (giver_id = ? OR receiver_id = ?)
+     )`,
+  ).run(groupId, groupId, userId, userId);
+  db.prepare('DELETE FROM assignments WHERE group_id = ? AND (giver_id = ? OR receiver_id = ?)').run(
+    groupId,
+    userId,
+    userId,
+  );
+  db.prepare('DELETE FROM santa_guesses WHERE group_id = ? AND user_id = ?').run(groupId, userId);
+  db.prepare('DELETE FROM notifications WHERE group_id = ? AND user_id = ?').run(groupId, userId);
   db.prepare('DELETE FROM exclusions WHERE group_id = ? AND (user_a_id = ? OR user_b_id = ?)').run(
     groupId,
     userId,
@@ -36,6 +49,7 @@ export function deleteGroup(db: Db, groupId: string) {
     'DELETE FROM pool_contributions WHERE pool_id IN (SELECT id FROM gift_pools WHERE group_id = ?)',
   ).run(groupId);
   for (const table of [
+    'notifications',
     'gift_pools',
     'group_invites',
     'santa_guesses',

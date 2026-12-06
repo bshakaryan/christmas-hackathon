@@ -88,11 +88,28 @@ export function GroupsScreen({
                 {t('noGroupsDesc')}
               </p>
             </div>
-            <div style={{ display: 'flex', gap: 10, width: '100%' }}>
-              <button type="button" className="tg-button-ios secondary" onClick={onJoinClick}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 10,
+                width: '100%',
+              }}
+            >
+              <button
+                type="button"
+                className="tg-button-ios secondary"
+                style={{ width: '100%', minWidth: 0, padding: '0 10px', fontSize: 15 }}
+                onClick={onJoinClick}
+              >
                 {t('join')}
               </button>
-              <button type="button" className="tg-button-ios" onClick={onCreateClick}>
+              <button
+                type="button"
+                className="tg-button-ios"
+                style={{ width: '100%', minWidth: 0, padding: '0 10px', fontSize: 15 }}
+                onClick={onCreateClick}
+              >
                 {t('createGroupBtn')}
               </button>
             </div>

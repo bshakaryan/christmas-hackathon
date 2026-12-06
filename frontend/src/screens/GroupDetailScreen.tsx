@@ -7,6 +7,7 @@ import {
   Copy,
   ExternalLink,
   Gift,
+  LogOut,
   Mail,
   MessageCircle,
   PartyPopper,
@@ -46,6 +47,7 @@ interface GroupDetailScreenProps {
   groupId: string;
   currentUserId: string;
   onBack: () => void;
+  onGroupRemoved: () => void;
   onOpenChat: (groupId: string, role: 'to-recipient' | 'from-santa') => void;
 }
 
@@ -77,7 +79,13 @@ function ProgressRow({ label, value, total, color }: { label: string; value: num
   );
 }
 
-export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }: GroupDetailScreenProps) {
+export function GroupDetailScreen({
+  groupId,
+  currentUserId,
+  onBack,
+  onGroupRemoved,
+  onOpenChat,
+}: GroupDetailScreenProps) {
   const { t, tf } = useI18n();
   const [detail, setDetail] = useState<GroupDetailResponse | null>(null);
   const [assignment, setAssignment] = useState<MyAssignment | null>(null);
@@ -89,6 +97,8 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
   const [notice, setNotice] = useState('');
   const [copied, setCopied] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [datesOpen, setDatesOpen] = useState(false);
   const [drawDateInput, setDrawDateInput] = useState('');
   const [giftDateInput, setGiftDateInput] = useState('');
@@ -271,6 +281,40 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
       setAssignment(null);
       setSantaStatus(null);
     });
+  }
+
+  async function leaveGroup() {
+    setActionBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/groups/${groupId}/leave`, { method: 'POST' });
+      triggerHaptic('success');
+      setLeaveOpen(false);
+      onGroupRemoved();
+    } catch (err) {
+      triggerHaptic('error');
+      setError((err as Error).message);
+      setLeaveOpen(false);
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function deleteGroupAction() {
+    setActionBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/groups/${groupId}`, { method: 'DELETE' });
+      triggerHaptic('success');
+      setDeleteOpen(false);
+      onGroupRemoved();
+    } catch (err) {
+      triggerHaptic('error');
+      setError((err as Error).message);
+      setDeleteOpen(false);
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   function openDates() {
@@ -938,6 +982,36 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
           canRemove={isOrganizer && group.status === 'open'}
           onRemoved={() => void loadAll()}
         />
+
+        <div className="tg-card-ios" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <button
+            type="button"
+            className="tg-button-ios secondary"
+            style={{ color: 'var(--festive-red)' }}
+            disabled={actionBusy}
+            onClick={() => {
+              triggerHaptic('light');
+              setLeaveOpen(true);
+            }}
+          >
+            <LogOut size={17} />
+            <span>{t('leaveGroup')}</span>
+          </button>
+          {isOrganizer && (
+            <button
+              type="button"
+              className="tg-button-ios danger"
+              disabled={actionBusy}
+              onClick={() => {
+                triggerHaptic('light');
+                setDeleteOpen(true);
+              }}
+            >
+              <Trash2 size={17} />
+              <span>{t('deleteGroup')}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {assignment && (
@@ -976,6 +1050,26 @@ export function GroupDetailScreen({ groupId, currentUserId, onBack, onOpenChat }
         busy={actionBusy}
         onConfirm={cancelDraw}
         onClose={() => setCancelOpen(false)}
+      />
+
+      <ConfirmSheet
+        open={leaveOpen}
+        title={t('leaveGroupTitle')}
+        text={t('leaveGroupText')}
+        confirmLabel={t('leaveGroup')}
+        busy={actionBusy}
+        onConfirm={() => void leaveGroup()}
+        onClose={() => setLeaveOpen(false)}
+      />
+
+      <ConfirmSheet
+        open={deleteOpen}
+        title={t('deleteGroupTitle')}
+        text={t('deleteGroupText')}
+        confirmLabel={t('deleteGroup')}
+        busy={actionBusy}
+        onConfirm={() => void deleteGroupAction()}
+        onClose={() => setDeleteOpen(false)}
       />
 
       <DraggableBottomSheet open={datesOpen} onClose={() => setDatesOpen(false)} title={t('editDates')}>

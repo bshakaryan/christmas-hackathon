@@ -65,6 +65,10 @@ const ERROR_DICT: Record<string, { en: string; kk: string }> = {
     kk: 'Жеребеден кейін қатысушыларды өшіруге болмайды',
   },
   'Участник не найден в группе': { en: 'Member not found in group', kk: 'Қатысушы топта табылмады' },
+  'Удалить группу может только организатор': {
+    en: 'Only the organizer can delete the group',
+    kk: 'Топты тек ұйымдастырушы жоя алады',
+  },
 
   // Exclusions & draw
   'Только организатор может настраивать исключения': { en: 'Only the organizer can manage exclusions', kk: 'Ерекшеліктерді тек ұйымдастырушы баптай алады' },

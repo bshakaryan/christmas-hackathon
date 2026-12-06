@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Share2, X } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
-import { botLink } from '../../lib/invite';
 import { useI18n, type TranslationKeys } from '../../lib/i18n';
-import { getTelegramWebApp, triggerHaptic } from '../../lib/telegram';
+import { triggerHaptic } from '../../lib/telegram';
 import type { GroupWrappedStats } from '../../types';
 import { Confetti, Marquee } from './SantaWrapped';
 import { StoryBars, useStoryGestures } from './storyUtils';
+import { renderGroupWrappedImage } from './wrappedImage';
 
 const AWARD_ICONS: Record<string, string> = {
   sherlock: '🕵️',
@@ -27,6 +27,7 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
   const [stats, setStats] = useState<GroupWrappedStats | null>(null);
   const [error, setError] = useState('');
   const [slide, setSlide] = useState(0);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     apiRequest<GroupWrappedStats>(`/groups/${groupId}/summary`)
@@ -44,23 +45,62 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
   }, [stats, slide]);
 
   async function share() {
-    if (!stats) return;
+    if (!stats || sharing) return;
+    setSharing(true);
     triggerHaptic('light');
-    const text = tf('gwShareText', {
-      name: groupName,
-      gifts: stats.gifts,
-      messages: stats.messages,
-      solved: stats.solved,
-    });
-    const link = `https://t.me/share/url?url=${encodeURIComponent(await botLink())}&text=${encodeURIComponent(text)}`;
-    const tg = getTelegramWebApp();
-    if (tg?.openTelegramLink) tg.openTelegramLink(link);
-    else window.open(link, '_blank');
+    try {
+      const awardDesc: Record<string, string> = {};
+      for (const a of stats.awards) {
+        awardDesc[a.code] = t(`award_${a.code}` as TranslationKeys);
+      }
+      const blob = await renderGroupWrappedImage(stats, slide, {
+        title: tf('gwTitle', { name: groupName }),
+        strip: t('wrStrip'),
+        gifts: t('gwGifts'),
+        messages: t('gwMessages'),
+        solved: t('gwSolved'),
+        letters: t('gwLetters'),
+        thanks: t('gwThanks'),
+        awardsTitle: t('gwAwards'),
+        awardDesc,
+      });
+      const file = new File([blob], 'group-wrapped.png', { type: 'image/png' });
+
+      const triggerDownload = () => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: groupName });
+          triggerHaptic('success');
+        } catch (err) {
+          if ((err as Error).name !== 'AbortError') {
+            triggerDownload();
+          }
+        }
+      } else {
+        triggerDownload();
+        triggerHaptic('success');
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSharing(false);
+    }
   }
 
   const story = useStoryGestures({
     activeKey: stats ? `s-${slide}` : 'loading',
     durationMs: slideDuration,
+    paused: sharing,
     canPrev: slide > 0,
     canNext: Boolean(stats),
     onNext: () => (slide < slides - 1 ? setSlide(slide + 1) : onClose()),
@@ -103,6 +143,9 @@ export function GroupWrapped({ groupId, groupName, onClose }: GroupWrappedProps)
               <strong>{stats.letters}</strong>
               <span>{t('gwLetters')}</span>
             </div>
+            <button type="button" className="wrapped-btn ghost" disabled={sharing} onClick={() => void share()}>
+              <Share2 size={15} style={{ verticalAlign: 'middle' }} /> {t('gwShare')}
+            </button>
           </div>
         </>
       )}

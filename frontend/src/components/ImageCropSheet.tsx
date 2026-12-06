@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ZoomIn, ZoomOut } from 'lucide-react';
 import { DraggableBottomSheet } from './UiKit';
 import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
@@ -220,7 +219,17 @@ export function ImageCropSheet({
       title={title}
       ariaLabel={title}
     >
-      <div style={{ padding: '4px 16px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div
+        style={{
+          width: '100%',
+          minWidth: 0,
+          boxSizing: 'border-box',
+          padding: '4px 16px 24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
         <div
           ref={stageRef}
           onPointerDown={handlePointerDown}
@@ -259,19 +268,22 @@ export function ImageCropSheet({
               }}
               onError={() => setError(t('cropLoadError'))}
               style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
                 width: imgSize ? dispW : '100%',
                 height: imgSize ? dispH : '100%',
                 maxWidth: 'none',
                 maxHeight: 'none',
                 objectFit: imgSize ? 'fill' : 'contain',
-                transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+                transform: `translate3d(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px), 0)`,
                 pointerEvents: 'none',
                 display: 'block',
               }}
             />
           )}
 
-          {/* Dimmed mask outside selected region */}
+          {/* Dimmed mask outside selected region + Instagram-style 3x3 grid */}
           <div
             aria-hidden="true"
             style={{
@@ -283,42 +295,57 @@ export function ImageCropSheet({
               boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.52)',
               pointerEvents: 'none',
             }}
-          />
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button
-            type="button"
-            className="tg-icon-btn"
-            aria-label="Zoom out"
-            onClick={() => handleZoomChange(zoom - 0.25)}
-            style={{ color: 'var(--hint_color)' }}
           >
-            <ZoomOut size={18} />
-          </button>
-          <input
-            type="range"
-            min={MIN_ZOOM}
-            max={MAX_ZOOM}
-            step={0.01}
-            value={zoom}
-            onChange={(e) => handleZoomChange(Number(e.target.value))}
-            aria-label="Zoom"
-            style={{
-              flex: 1,
-              accentColor: 'var(--link_color)',
-              cursor: 'pointer',
-            }}
-          />
-          <button
-            type="button"
-            className="tg-icon-btn"
-            aria-label="Zoom in"
-            onClick={() => handleZoomChange(zoom + 0.25)}
-            style={{ color: 'var(--hint_color)' }}
-          >
-            <ZoomIn size={18} />
-          </button>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                borderRadius: 'inherit',
+                overflow: 'hidden',
+              }}
+            >
+              <span
+                style={{
+                  position: 'absolute',
+                  left: '33.333%',
+                  top: 0,
+                  bottom: 0,
+                  width: 1,
+                  background: 'rgba(255, 255, 255, 0.42)',
+                }}
+              />
+              <span
+                style={{
+                  position: 'absolute',
+                  left: '66.666%',
+                  top: 0,
+                  bottom: 0,
+                  width: 1,
+                  background: 'rgba(255, 255, 255, 0.42)',
+                }}
+              />
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '33.333%',
+                  left: 0,
+                  right: 0,
+                  height: 1,
+                  background: 'rgba(255, 255, 255, 0.42)',
+                }}
+              />
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '66.666%',
+                  left: 0,
+                  right: 0,
+                  height: 1,
+                  background: 'rgba(255, 255, 255, 0.42)',
+                }}
+              />
+            </div>
+          </div>
         </div>
 
         <p
@@ -332,11 +359,11 @@ export function ImageCropSheet({
           {error || t('cropHint')}
         </p>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
           <button
             type="button"
             className="tg-button-ios secondary"
-            style={{ flex: 1 }}
+            style={{ width: '100%', minWidth: 0 }}
             onClick={() => {
               triggerHaptic('light');
               onCancel();
@@ -347,7 +374,7 @@ export function ImageCropSheet({
           <button
             type="button"
             className="tg-button-ios"
-            style={{ flex: 1 }}
+            style={{ width: '100%', minWidth: 0 }}
             disabled={!imgSize || applying}
             onClick={handleApply}
           >
