@@ -139,7 +139,7 @@ export function ProfileScreen({
         }
       />
 
-      <div className="tg-content" style={{ background: '#ffffff', gap: 18 }}>
+      <div className="tg-content" style={{ gap: 18 }}>
         <form
           onSubmit={handleSaveProfile}
           style={{
@@ -167,7 +167,6 @@ export function ProfileScreen({
               overflow: 'hidden',
               cursor: 'pointer',
               background: '#fff',
-              boxShadow: '0 0 64px rgba(255, 255, 255, 0.7), 0 8px 24px rgba(0, 0, 0, 0.06)',
             }}
           >
             <img
@@ -204,7 +203,7 @@ export function ProfileScreen({
 
           <OutlinedInput
             label={t('nameLabel')}
-            inputBg="#ffffff"
+            inputBg="var(--bg_color)"
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -215,7 +214,10 @@ export function ProfileScreen({
 
           {/* Language Select matching Figma Select / Android */}
           <div className="tg-select-wrap" ref={selectWrapRef}>
-            <label className="tg-input-label" style={{ background: '#ffffff' }}>
+            <label
+              className="tg-input-label"
+              style={{ background: 'linear-gradient(180deg, var(--xmas-cream) 52%, var(--bg_color) 52%)' }}
+            >
               {t('languageLabel')}
             </label>
             <button

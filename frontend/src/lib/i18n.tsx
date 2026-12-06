@@ -108,7 +108,7 @@ const DICT = {
     emptyWishlist: 'Ваш вишлист пока пуст. Добавьте пару идей, чтобы Тайному Санте было проще выбрать подарок!',
     addFirstWish: 'Добавить первое желание',
 
-    noChats: 'Чатов пока нет. После жеребьёвки здесь появятся два чата: с твоим получателем и с твоим Сантой — имена скрыты.',
+    noChats: 'Чатов пока нет.',
     chatPlaceholder: 'Анонимное сообщение...',
     noMessagesYet: 'Сообщений пока нет.',
     tapToSendMessage: 'Нажмите, чтобы написать',
@@ -295,7 +295,7 @@ const DICT = {
     tabChats: 'Chats',
     tabProfile: 'Profile',
 
-    join: 'By code',
+    join: 'Join',
     create: 'Create',
     back: 'Back',
     add: 'Add',
@@ -386,7 +386,7 @@ const DICT = {
     emptyWishlist: 'Your wishlist is empty. Add a few ideas to help your Secret Santa!',
     addFirstWish: 'Add first wish',
 
-    noChats: 'No chats yet. After the draw you will get two chats here: with your recipient and with your Santa — names stay hidden.',
+    noChats: 'No chats yet.',
     chatPlaceholder: 'Anonymous message...',
     noMessagesYet: 'No messages yet.',
     tapToSendMessage: 'Tap, to send message',
@@ -664,7 +664,7 @@ const DICT = {
     emptyWishlist: 'Тілектер тізімі бос. Құпия Аяз атаға көмектесу үшін идеялар қосыңыз!',
     addFirstWish: 'Алғашқы тілекті қосу',
 
-    noChats: 'Әзірге чат жоқ. Жеребеден кейін мұнда екі чат пайда болады: алушыңмен және Сантаңмен — аттар жасырын.',
+    noChats: 'Әзірге чат жоқ.',
     chatPlaceholder: 'Жасырын хабарлама...',
     noMessagesYet: 'Әзірге хабарламалар жоқ.',
     tapToSendMessage: 'Жазу үшін басыңыз',

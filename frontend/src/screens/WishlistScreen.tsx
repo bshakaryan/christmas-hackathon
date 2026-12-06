@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Ban, ExternalLink, Link2, Plus, Trash2 } from 'lucide-react';
-import { AppHeader, ConfirmSheet, DraggableBottomSheet, OutlinedInput } from '../components/UiKit';
+import { Ban, ExternalLink, Link2, Plus } from 'lucide-react';
+import { AppHeader, DraggableBottomSheet, OutlinedInput } from '../components/UiKit';
 import { apiRequest } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { triggerHaptic } from '../lib/telegram';
@@ -12,7 +12,6 @@ interface SwipeableWishCardProps {
   onSwipeOpen: (id: string | null) => void;
   onEdit: (item: WishlistItem) => void;
   onDelete: (id: string) => Promise<void>;
-  onAskDelete: (item: WishlistItem) => void;
 }
 
 const REVEAL_WIDTH = 88;
@@ -24,7 +23,6 @@ function SwipeableWishCard({
   onSwipeOpen,
   onEdit,
   onDelete,
-  onAskDelete,
 }: SwipeableWishCardProps) {
   const { t, tf } = useI18n();
   const groupNames = item.groups?.map((g) => g.name).join(', ');
@@ -169,18 +167,6 @@ function SwipeableWishCard({
           <button
             type="button"
             className="tg-icon-btn"
-            aria-label={t('delete')}
-            style={{ color: 'var(--festive-red)' }}
-            onClick={() => {
-              triggerHaptic('light');
-              onAskDelete(item);
-            }}
-          >
-            <Trash2 size={20} />
-          </button>
-          <button
-            type="button"
-            className="tg-icon-btn"
             aria-label="Edit"
             onClick={() => {
               triggerHaptic('light');
@@ -249,16 +235,18 @@ function SwipeableWishCard({
           </a>
         )}
 
-        <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--hint_color)' }}>
-          {groupNames ? tf('inGroups', { groups: groupNames }) : t('privateWish')}
-        </p>
+        {groupNames && (
+          <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--hint_color)' }}>
+            {tf('inGroups', { groups: groupNames })}
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
 export function WishlistScreen() {
-  const { t, tf } = useI18n();
+  const { t } = useI18n();
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [avoidNote, setAvoidNote] = useState('');
   const [savedAvoid, setSavedAvoid] = useState('');
@@ -278,7 +266,6 @@ export function WishlistScreen() {
   const [price, setPrice] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [fetchingLink, setFetchingLink] = useState(false);
-  const [toDelete, setToDelete] = useState<WishlistItem | null>(null);
   const [saving, setSaving] = useState(false);
   const [avoidSaving, setAvoidSaving] = useState(false);
   const [error, setError] = useState('');
@@ -413,7 +400,6 @@ export function WishlistScreen() {
       await apiRequest(`/wishlist/${itemId}`, { method: 'DELETE' });
       setItems((prev) => prev.filter((it) => it.id !== itemId));
       if (openSwipeId === itemId) setOpenSwipeId(null);
-      setToDelete(null);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -499,10 +485,6 @@ export function WishlistScreen() {
                 onSwipeOpen={setOpenSwipeId}
                 onEdit={openEditForm}
                 onDelete={handleDelete}
-                onAskDelete={(it) => {
-                  setOpenSwipeId(null);
-                  setToDelete(it);
-                }}
               />
             ))}
           </div>
@@ -611,19 +593,6 @@ export function WishlistScreen() {
           </button>
         </form>
       </DraggableBottomSheet>
-
-      <ConfirmSheet
-        open={Boolean(toDelete)}
-        title={toDelete ? tf('deleteWishTitle', { title: toDelete.title }) : ''}
-        text={
-          toDelete?.groups?.length
-            ? tf('deleteWishInGroups', { groups: toDelete.groups.map((g) => g.name).join(', ') })
-            : t('deleteWishText')
-        }
-        confirmLabel={t('delete')}
-        onConfirm={() => toDelete && void handleDelete(toDelete.id)}
-        onClose={() => setToDelete(null)}
-      />
 
       {/* Draggable auto-expanding "Not to Gift" bottom sheet matching Figma 21:3435 */}
       <DraggableBottomSheet

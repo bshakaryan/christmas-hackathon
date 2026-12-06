@@ -293,10 +293,19 @@ export function ChatsScreen({
         {loadingThreads ? (
           <div style={{ padding: 24, textAlign: 'center', color: 'var(--hint_color)' }}>...</div>
         ) : threads.length === 0 ? (
-          <div style={{ padding: 24 }}>
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 24,
+            }}
+          >
             <div
               className="tg-card-ios"
               style={{
+                width: '100%',
                 padding: 24,
                 textAlign: 'center',
                 color: 'var(--hint_color)',
