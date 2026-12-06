@@ -17,7 +17,7 @@ const DICT = {
     tabChats: 'Чаты',
     tabProfile: 'Профиль',
 
-    join: 'Join',
+    join: 'Зайти',
     create: 'Создать',
     back: 'Назад',
     add: 'Добавить',
@@ -573,7 +573,7 @@ const DICT = {
     tabChats: 'Чаттар',
     tabProfile: 'Профиль',
 
-    join: 'Join',
+    join: 'Кіру',
     create: 'Құру',
     back: 'Артқа',
     add: 'Қосу',
